@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jan – Posts</title>
+  <meta name="description" content="Was ich so mache – Fotos und Gedanken.">
+  <link rel="icon" href="favicon.ico">
+  <style>
+    :root {
+      --ink: #000;
+      --paper: #fff;
+      --muted: #666;
+      --soft: #f3f3f3;
+      --mono: 'Courier New', Courier, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--mono);
+    }
+
+    .wrap {
+      max-width: 935px;
+      margin: 0 auto;
+      padding: 16px 16px 60px;
+    }
+
+    .back {
+      display: inline-block;
+      color: var(--ink);
+      text-decoration: none;
+      border: 1px solid var(--ink);
+      padding: 4px 10px;
+      margin-bottom: 24px;
+    }
+    .back:hover { background: var(--ink); color: var(--paper); }
+
+    /* ---- PROFIL ---- */
+    .profile {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      padding-bottom: 24px;
+      border-bottom: 2px solid var(--ink);
+      margin-bottom: 4px;
+    }
+    .avatar {
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      border: 2px solid var(--ink);
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .profile h1 { margin: 0 0 6px; font-size: 1.6rem; }
+    .profile .bio { margin: 0 0 8px; }
+    .profile .count { margin: 0; color: var(--muted); font-size: 0.9rem; }
+
+    /* ---- RASTER ---- */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      margin-top: 4px;
+    }
+    .tile {
+      position: relative;
+      aspect-ratio: 1;
+      padding: 0;
+      border: none;
+      background: var(--soft);
+      cursor: pointer;
+      overflow: hidden;
+    }
+    .tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.3s ease, filter 0.3s ease;
+    }
+    .tile:hover img,
+    .tile:focus-visible img { transform: scale(1.04); filter: brightness(0.85); }
+    .tile:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+    .tile .multi {
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      color: #fff;
+      font-size: 1.1rem;
+      text-shadow: 0 0 4px rgba(0,0,0,0.8);
+      pointer-events: none;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 80px 20px;
+      color: var(--muted);
+    }
+
+    /* ---- EINZELNER POST ---- */
+    .post-view {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.75);
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .post-view.open { display: flex; }
+
+    .post {
+      display: flex;
+      background: var(--paper);
+      border: 2px solid var(--ink);
+      width: min(1000px, 100%);
+      max-height: 90vh;
+      position: relative;
+    }
+
+    .slides-box {
+      position: relative;
+      flex: 1.4;
+      min-width: 0;
+      background: #111;
+    }
+    .slides {
+      display: flex;
+      height: 100%;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+    }
+    .slides::-webkit-scrollbar { display: none; }
+    .slides img {
+      flex: 0 0 100%;
+      width: 100%;
+      max-height: 90vh;
+      object-fit: contain;
+      scroll-snap-align: center;
+    }
+
+    .nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255,255,255,0.85);
+      font: bold 18px var(--mono);
+      cursor: pointer;
+    }
+    .nav.prev { left: 10px; }
+    .nav.next { right: 10px; }
+    .nav[hidden] { display: none; }
+
+    .dots {
+      position: absolute;
+      bottom: 10px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .dots span {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.5);
+    }
+    .dots span.on { background: #fff; }
+
+    .side {
+      flex: 1;
+      min-width: 260px;
+      display: flex;
+      flex-direction: column;
+      border-left: 2px solid var(--ink);
+      overflow-y: auto;
+    }
+    .side-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--ink);
+    }
+    .side-head img {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--ink);
+      object-fit: cover;
+    }
+    .side-head .place { display: block; font-size: 0.8rem; color: var(--muted); }
+    .caption {
+      padding: 14px;
+      margin: 0;
+      white-space: pre-line;
+      line-height: 1.45;
+      flex: 1;
+    }
+    .post-date {
+      padding: 10px 14px;
+      border-top: 1px dotted var(--ink);
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .close {
+      position: absolute;
+      top: -14px;
+      right: -14px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 2px solid var(--ink);
+      background: var(--paper);
+      font: bold 16px var(--mono);
+      cursor: pointer;
+      z-index: 2;
+    }
+
+    /* ---- HANDY ---- */
+    @media (max-width: 700px) {
+      .profile { gap: 18px; }
+      .avatar { width: 80px; height: 80px; }
+      .profile h1 { font-size: 1.3rem; }
+      .grid { gap: 2px; }
+
+      .post-view { padding: 0; align-items: stretch; }
+      .post {
+        flex-direction: column;
+        max-height: none;
+        height: 100%;
+        border: none;
+        overflow-y: auto;
+      }
+      .slides-box { flex: none; }
+      .slides img { max-height: 70vh; }
+      .side { border-left: none; min-width: 0; overflow: visible; }
+      .close { top: 10px; right: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a href="index.html" class="back">&lt; zurück ins Zimmer</a>
+
+    <header class="profile">
+      <img class="avatar" src="images/me.webp" alt="Jan">
+      <div>
+        <h1>Jan</h1>
+        <p class="bio">Mein kleines Zimmer im Internet.</p>
+        <p class="count" id="count"></p>
+      </div>
+    </header>
+
+    <main id="grid" class="grid"></main>
+  </div>
+
+  <div id="postView" class="post-view" role="dialog" aria-modal="true" aria-label="Post">
+    <article class="post">
+      <button class="close" id="closeBtn" aria-label="Schließen">✕</button>
+      <div class="slides-box">
+        <div class="slides" id="slides"></div>
+        <button class="nav prev" id="prevBtn" aria-label="Vorheriges Bild">‹</button>
+        <button class="nav next" id="nextBtn" aria-label="Nächstes Bild">›</button>
+        <div class="dots" id="dots"></div>
+      </div>
+      <div class="side">
+        <div class="side-head">
+          <img src="images/me.webp" alt="">
+          <div><strong>Jan</strong><span class="place" id="place"></span></div>
+        </div>
+        <p class="caption" id="caption"></p>
+        <div class="post-date" id="postDate"></div>
+      </div>
+    </article>
+  </div>
+
+  <script src="posts.js"></script>
+  <script>
+    const grid = document.getElementById('grid');
+    const view = document.getElementById('postView');
+    const slides = document.getElementById('slides');
+    const dots = document.getElementById('dots');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    let lastTile = null;
+
+    function formatDate(iso) {
+      const d = new Date(iso + 'T12:00:00');
+      if (isNaN(d)) return iso || '';
+      return d.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
+    // ---- Raster ----
+    document.getElementById('count').textContent =
+      posts.length === 1 ? '1 Post' : posts.length + ' Posts';
+
+    if (posts.length === 0) {
+      grid.outerHTML = '<p class="empty">Hier kommt bald was. ✌</p>';
+    }
+
+    posts.forEach(function (post) {
+      const tile = document.createElement('button');
+      tile.className = 'tile';
+      tile.setAttribute('aria-label', 'Post vom ' + formatDate(post.date) + (post.place ? ', ' + post.place : ''));
+
+      const img = document.createElement('img');
+      img.src = post.thumb || post.images[0];
+      img.alt = '';
+      img.loading = 'lazy';
+      tile.appendChild(img);
+
+      if (post.images.length > 1) {
+        const m = document.createElement('span');
+        m.className = 'multi';
+        m.textContent = '❐';
+        tile.appendChild(m);
+      }
+
+      tile.addEventListener('click', function () {
+        lastTile = tile;
+        location.hash = post.id;
+      });
+      grid.appendChild(tile);
+    });
+
+    // ---- Einzelner Post (über #id in der Adresse, damit man Posts verlinken kann) ----
+    function openPost(post) {
+      slides.innerHTML = '';
+      dots.innerHTML = '';
+      post.images.forEach(function (src, i) {
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = 'Bild ' + (i + 1) + ' von ' + post.images.length;
+        slides.appendChild(img);
+        if (post.images.length > 1) dots.appendChild(document.createElement('span'));
+      });
+      document.getElementById('place').textContent = post.place || '';
+      document.getElementById('caption').textContent = post.caption || '';
+      document.getElementById('postDate').textContent = formatDate(post.date);
+      view.classList.add('open');
+      document.body.style.overflow = 'hidden';
+      slides.scrollLeft = 0;
+      updateSlideUi();
+      document.getElementById('closeBtn').focus();
+    }
+
+    function closePost() {
+      if (location.hash) {
+        history.pushState('', document.title, location.pathname + location.search);
+      }
+      showFromHash();
+    }
+
+    function showFromHash() {
+      const id = decodeURIComponent(location.hash.slice(1));
+      const post = posts.find(function (p) { return p.id === id; });
+      if (post) {
+        openPost(post);
+      } else {
+        view.classList.remove('open');
+        document.body.style.overflow = '';
+        if (lastTile) lastTile.focus();
+      }
+    }
+
+    function currentSlide() {
+      return Math.round(slides.scrollLeft / slides.clientWidth);
+    }
+
+    function goTo(i) {
+      slides.scrollTo({ left: i * slides.clientWidth, behavior: 'smooth' });
+    }
+
+    function updateSlideUi() {
+      const n = slides.children.length;
+      const i = currentSlide();
+      prevBtn.hidden = n < 2 || i === 0;
+      nextBtn.hidden = n < 2 || i >= n - 1;
+      Array.prototype.forEach.call(dots.children, function (d, k) {
+        d.classList.toggle('on', k === i);
+      });
+    }
+
+    slides.addEventListener('scroll', updateSlideUi, { passive: true });
+    prevBtn.addEventListener('click', function () { goTo(currentSlide() - 1); });
+    nextBtn.addEventListener('click', function () { goTo(currentSlide() + 1); });
+    document.getElementById('closeBtn').addEventListener('click', closePost);
+    view.addEventListener('click', function (e) { if (e.target === view) closePost(); });
+
+    document.addEventListener('keydown', function (e) {
+      if (!view.classList.contains('open')) return;
+      if (e.key === 'Escape') closePost();
+      if (e.key === 'ArrowRight') goTo(currentSlide() + 1);
+      if (e.key === 'ArrowLeft') goTo(currentSlide() - 1);
+    });
+
+    window.addEventListener('hashchange', showFromHash);
+    showFromHash();
+  </script>
+</body>
+</html>
