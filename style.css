@@ -11,7 +11,7 @@ body {
   margin: 0;
   min-height: 100vh;
   display: flex;
-  cursor: url('https://sadhost.neocities.org/images/cursor.png'), auto;
+  cursor: url('https://sadhost.neocities.org/images/cursor.webp'), auto;
 }
 
 /* ---- DARK MODE OVERLAY ---- */
@@ -92,6 +92,44 @@ body.dark-mode #dark-overlay {
   white-space: nowrap;
 }
 
+/* Tastatur-Fokus sieht aus wie Hover */
+.klick:focus { outline: none; }
+.klick:focus-visible .item {
+  transform: scale(1.1);
+  filter: drop-shadow(0 0 6px #fff) drop-shadow(0 0 2px #000);
+}
+
+/* ---- HANDY / TOUCH ---- */
+/* Ohne Maus gibt's kein Hover: klickbare Sachen leuchten ab und zu kurz auf */
+@media (hover: none) {
+  .klick .item {
+    animation: tapHint 4s ease-in-out infinite;
+  }
+}
+@keyframes tapHint {
+  0%, 70%, 100% { filter: none; }
+  85% { filter: drop-shadow(0 0 8px #fff) drop-shadow(0 0 3px #fff); }
+}
+
+#swipe-hint {
+  display: none;
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  z-index: 2000;
+  background: #fff;
+  color: #000;
+  border: 2px solid #000;
+  padding: 4px 10px;
+  font: 14px 'Courier New', Courier, monospace;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+body.panorama #swipe-hint { display: block; }
+body.swiped #swipe-hint { opacity: 0; }
+
 .teppisch,
 .frosch,
 .jazzclubmm,
@@ -170,7 +208,7 @@ body.dark-mode #dark-overlay {
 }
 
 .modal-content {
-  background-image: url('images/open_book_bg.png');
+  background-image: url('images/open_book_bg.webp');
   background-size: 100% 100%;
   background-repeat: no-repeat;
   background-color: transparent;
@@ -386,3 +424,43 @@ body.music-page-layout {
 .excel-table td { border: 1px solid #000; padding: 8px; }
 .excel-table tr:nth-child(even) { background: #fafafa; }
 .excel-table tr:hover { background: #f0f0f0; }
+/* Startseite: body ist der Scroll-Container, damit Handy-Browser
+   nicht die ganze Seite rauszoomen, wenn das Zimmer breiter ist */
+html.room-page { overflow: hidden; height: 100%; }
+html.room-page body {
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* ---- MUSIK-SEITE: HANDY ---- */
+@media (max-width: 700px) {
+  body.music-page-layout {
+    flex-direction: column;
+    height: auto;
+    min-height: 100vh;
+    overflow: auto;
+  }
+  .sidebar {
+    width: auto;
+    min-height: 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    padding: 12px 16px;
+    border-right: none;
+    border-bottom: 2px solid #000;
+  }
+  .sidebar-header,
+  .spacer { display: none; }
+  .nav-btn { padding: 6px 0; border-bottom: none; font-size: 1rem; }
+  .nav-btn.active { margin-bottom: 0; }
+  .add-btn { width: auto; margin-top: 0; }
+  .exit-btn { order: -1; margin-bottom: 0; padding: 4px 8px; }
+  .content-area { padding: 20px 16px; overflow: visible; }
+  .latest-card { flex-direction: column; gap: 16px; padding: 16px; }
+  .latest-img { width: 100%; height: auto; aspect-ratio: 1; max-width: 320px; }
+  .excel-table { font-size: 0.85rem; }
+  .excel-table th, .excel-table td { padding: 6px; }
+}

@@ -18,7 +18,7 @@ const defaultData = [
         "type": "LP",
         "date": "30.05",
         "format": "vinyl",
-        "img": "musicimages/nevertoomuch.png",
+        "img": "musicimages/nevertoomuch.webp",
         "review": "Der Song Never Too Much ist einfach Legendär. Und als ich gesehen habe das die Vinyl nur 6 € kostet musste ich sie mitnehmen."
     }
 ];

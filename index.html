@@ -17,7 +17,7 @@
 
 -->
 
-<html lang="de">
+<html lang="de" class="room-page">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -32,106 +32,107 @@
 
   <div id="dark-overlay"></div>
   <div id="tip"></div>
+  <div id="swipe-hint">&larr; wisch durchs Zimmer &rarr;</div>
 
   <div id="stage">
     <div class="regal-container">
-      <img src="images/regal.png" alt="Regal" class="regal">
+      <img src="images/regal.webp" alt="Regal" class="regal">
 
-      <img src="images/majorasmask.png" alt="Moon" id="majora-moon" class="item moon-hidden">
+      <img src="images/majorasmask.webp" alt="Moon" id="majora-moon" class="item moon-hidden">
 
       <a href="https://letterboxd.com/janerbes/" target="_blank" rel="noopener noreferrer" class="hoverable klick" data-tip="Meine Filme auf Letterboxd">
-        <img src="images/deadpoolposter.png" alt="Deadpool Poster" class="item poster" loading="lazy">
+        <img src="images/deadpoolposter.webp" alt="Deadpool Poster" class="item poster">
       </a>
 
       <div class="hoverable">
-        <img src="images/games.png" alt="Minecraft" class="item games" loading="lazy">
+        <img src="images/games.webp" alt="Minecraft" class="item games">
       </div>
 
       <div class="hoverable">
-        <img src="images/sessel.png" alt="Sessel" class="item sessel" loading="lazy">
+        <img src="images/sessel.webp" alt="Sessel" class="item sessel">
       </div>
 
       <div class="hoverable">
-        <img src="images/me.png" alt="Me" class="item me" loading="lazy">
+        <img src="images/me.webp" alt="Me" class="item me">
       </div>
 
       <a href="MUSIC.html" class="hoverable klick" data-tip="Mein Musikarchiv">
-        <img src="images/music.png" alt="Music" class="item music" loading="lazy">
+        <img src="images/music.webp" alt="Music" class="item music">
       </a>
 
       <a href="https://www.instagram.com/inthejangle/" target="_blank" rel="noopener noreferrer" class="hoverable klick" data-tip="Instagram">
-        <img src="images/camera.png" alt="camera" class="item camera" loading="lazy">
+        <img src="images/camera.webp" alt="camera" class="item camera">
       </a>
 
       <div class="hoverable">
-        <img src="images/bookbg.png" alt="Bücherreihe" class="item book-row" loading="lazy">
+        <img src="images/bookbg.webp" alt="Bücherreihe" class="item book-row">
       </div>
 
-      <div class="hoverable klick" data-tip="Gästebuch" onclick="openModal()">
-        <img src="images/book.png" alt="Gästebuch" class="item guestbook" loading="lazy">
+      <div class="hoverable klick" role="button" tabindex="0" data-tip="Gästebuch" onclick="openModal()">
+        <img src="images/book.webp" alt="Gästebuch" class="item guestbook">
       </div>
 
       <a href="goose.html" class="hoverable klick" data-tip="Goose">
-        <img src="images/goose.png" alt="Goose, die Katze" class="item goose" loading="lazy">
+        <img src="images/goose.webp" alt="Goose, die Katze" class="item goose">
       </a>
 
-      <div class="hoverable klick" data-tip="Licht an / aus" onclick="toggleDarkMode()">
-        <img src="images/lavalamp.png" alt="lamp" class="item lamp" loading="lazy">
+      <div class="hoverable klick" role="button" tabindex="0" data-tip="Licht an / aus" onclick="toggleDarkMode()">
+        <img src="images/lavalamp.webp" alt="lamp" class="item lamp">
       </div>
 
       <div class="hoverable">
-        <img src="images/rubikscube.png" alt="cube" class="item cube" loading="lazy">
+        <img src="images/rubikscube.webp" alt="cube" class="item cube">
       </div>
 
       <div class="hoverable">
-        <img src="images/pteranodon.png" alt="pteranodon" class="item pteranodon" loading="lazy">
+        <img src="images/pteranodon.webp" alt="pteranodon" class="item pteranodon">
       </div>
 
-      <div class="hoverable klick" data-tip="Video abspielen" onclick="openVideoModal()">
-        <img src="images/gamecube.png" alt="gamecube" class="item gamecube" loading="lazy">
+      <div class="hoverable klick" role="button" tabindex="0" data-tip="Video abspielen" onclick="openVideoModal()">
+        <img src="images/gamecube.webp" alt="gamecube" class="item gamecube">
       </div>
 
       <a href="drawbox.html" class="hoverable klick" data-tip="Zeichne etwas für mich">
-        <img src="images/wanderer.png" alt="wanderer" class="item wanderer" loading="lazy">
+        <img src="images/wanderer.webp" alt="wanderer" class="item wanderer">
       </a>
 
-      <div class="hoverable klick" data-tip="Klick mich" onclick="playSound('sounds/pikmin.mp3')">
-        <img src="images/smiski.png" alt="smiski" class="item smiski glow-in-dark" loading="lazy">
+      <div class="hoverable klick" role="button" tabindex="0" data-tip="Klick mich" onclick="playSound('sounds/pikmin.mp3')">
+        <img src="images/smiski.webp" alt="smiski" class="item smiski glow-in-dark">
       </div>
 
       <div class="hoverable">
-        <img src="images/frosch.png" alt="frosch" class="item frosch glow-in-dark" loading="lazy">
+        <img src="images/frosch.webp" alt="frosch" class="item frosch glow-in-dark">
       </div>
 
       <div class="hoverable">
-        <img src="images/table.png" alt="table" class="item table" loading="lazy">
+        <img src="images/table.webp" alt="table" class="item table">
       </div>
 
-      <img src="images/spezi.png" alt="spezi" class="item spezi" loading="lazy">
-      <img src="images/jazzclubmm.png" alt="jazzclubmm" class="item jazzclubmm" loading="lazy">
+      <img src="images/spezi.webp" alt="spezi" class="item spezi">
+      <img src="images/jazzclubmm.webp" alt="jazzclubmm" class="item jazzclubmm">
 
       <div class="hoverable">
-        <img src="images/teppisch.png" alt="teppisch" class="item teppisch" loading="lazy">
+        <img src="images/teppisch.webp" alt="teppisch" class="item teppisch">
       </div>
 
-      <div class="hoverable klick" data-tip="Klick mich" onclick="playSound('sounds/kirby.mp3', 0.7)">
-        <img src="images/kirby.png" alt="kirby" class="item kirby" loading="lazy">
-      </div>
-
-      <div class="hoverable">
-        <img src="images/kopfhoerer.png" alt="kopfhoerer" class="item kopfhoerer" loading="lazy">
-      </div>
-
-      <div class="hoverable klick" data-tip="Klick mich" onclick="playSound('sounds/yoshi.mp3')">
-        <img src="images/yoshi.png" alt="yoshi" class="item yoshi" loading="lazy">
+      <div class="hoverable klick" role="button" tabindex="0" data-tip="Klick mich" onclick="playSound('sounds/kirby.mp3', 0.7)">
+        <img src="images/kirby.webp" alt="kirby" class="item kirby">
       </div>
 
       <div class="hoverable">
-        <img src="images/gengar.png" alt="gengar" class="item gengar" loading="lazy">
+        <img src="images/kopfhoerer.webp" alt="kopfhoerer" class="item kopfhoerer">
+      </div>
+
+      <div class="hoverable klick" role="button" tabindex="0" data-tip="Klick mich" onclick="playSound('sounds/yoshi.mp3')">
+        <img src="images/yoshi.webp" alt="yoshi" class="item yoshi">
       </div>
 
       <div class="hoverable">
-        <img src="images/outfit.png" alt="Outfit" class="item outfit" loading="lazy">
+        <img src="images/gengar.webp" alt="gengar" class="item gengar">
+      </div>
+
+      <div class="hoverable">
+        <img src="images/outfit.webp" alt="Outfit" class="item outfit">
       </div>
     </div>
   </div>
@@ -148,7 +149,7 @@
   <div id="videoModal" class="modal">
     <div class="modal-content video-content">
       <span class="close" onclick="closeVideoModal()">&times;</span>
-      <video id="gamecubeVideo" width="800" controls>
+      <video id="gamecubeVideo" width="800" controls preload="none">
         <source src="gamecube.mp4" type="video/mp4">
       </video>
     </div>
@@ -158,21 +159,65 @@
     const stageWidth = 1920;
     const stageHeight = 960;
 
+    // Breite Bildschirme: ganzes Zimmer passt rein.
+    // Schmale Bildschirme (Handy hochkant): Zimmer füllt die Höhe,
+    // man wischt seitlich durch ("Panorama").
+    let panorama = false;
+
     function fitStage() {
       const w = document.documentElement.clientWidth;
-      const h = window.innerHeight;
+      const h = document.documentElement.clientHeight;
       let s = Math.min(w / stageWidth, h / stageHeight);
-      s = Math.max(0.55, Math.min(s, 1.3));
+      panorama = s < 0.45;
+      if (panorama) {
+        s = Math.min(h / stageHeight, 0.75);
+      }
+      s = Math.min(s, 1.3);
       document.documentElement.style.setProperty('--s', s);
+      document.body.classList.toggle('panorama', panorama);
+      centerRoom();
+    }
+
+    function centerRoom() {
+      const b = document.body;
+      b.scrollLeft = (b.scrollWidth - b.clientWidth) / 2;
     }
 
     fitStage();
     window.addEventListener('resize', fitStage);
 
-    const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
-    if (overflow > 0) {
-      window.scrollTo(overflow / 2, 0);
-    }
+    // Wisch-Hinweis ausblenden, sobald gescrollt wurde
+    // (erst nach kurzer Pause, damit das automatische Zentrieren nicht zählt)
+    setTimeout(function () {
+      document.body.addEventListener('scroll', function () {
+        document.body.classList.add('swiped');
+      }, { once: true, passive: true });
+    }, 600);
+
+    // Tastatur: Enter / Leertaste löst klickbare Sachen aus
+    document.querySelectorAll('[role="button"]').forEach(function (el) {
+      el.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          el.click();
+        }
+      });
+    });
+
+    // Touch: kurz das Label anzeigen, wenn man etwas antippt
+    const noHover = window.matchMedia('(hover: none)');
+    document.addEventListener('click', function (event) {
+      if (!noHover.matches) return;
+      const el = event.target.closest ? event.target.closest('[data-tip]') : null;
+      if (!el) return;
+      const r = el.querySelector('.item').getBoundingClientRect();
+      tip.textContent = el.dataset.tip;
+      tip.style.display = 'block';
+      tip.style.left = Math.max(8, Math.min(r.left + r.width / 2 - tip.offsetWidth / 2, window.innerWidth - tip.offsetWidth - 8)) + 'px';
+      tip.style.top = Math.max(8, r.top - tip.offsetHeight - 8) + 'px';
+      clearTimeout(tip.hideTimer);
+      tip.hideTimer = setTimeout(function () { tip.style.display = 'none'; }, 1500);
+    });
 
 
     function playSound(file, vol) {
