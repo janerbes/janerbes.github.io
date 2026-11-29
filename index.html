@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+
+<!--
+               _                               _                           
+              | |                             | |                          
+ __      _____| | ___ ___  _ __ ___   ___     | |_ ___                     
+ \ \ /\ / / _ \ |/ __/ _ \| '_ ` _ \ / _ \    | __/ _ \                    
+  \ V  V /  __/ | (_| (_) | | | | | |  __/    | || (_) |                   
+   \_/\_/ \___|_|\___\___/|_| |_| |_|\___|     \__\___/                  _ 
+                      | |                                               | |
+  _ __ ___  _   _     | |__   ___  _ __ ___   ___ _ __   __ _  __ _  ___| |
+ | '_ ` _ \| | | |    | '_ \ / _ \| '_ ` _ \ / _ \ '_ \ / _` |/ _` |/ _ \ |
+ | | | | | | |_| |    | | | | (_) | | | | | |  __/ |_) | (_| | (_| |  __/_|
+ |_| |_| |_|\__, |    |_| |_|\___/|_| |_| |_|\___| .__/ \__,_|\__, |\___(_)
+             __/ |                               | |           __/ |       
+            |___/                                |_|          |___/        
+
+-->
+
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jan's super cool Website</title>
+  <meta name="description" content="Mein kleines Zimmer im Internet.">
+  <meta property="og:title" content="Jan's super cool Website">
+  <meta property="og:description" content="Mein kleines Zimmer im Internet.">
+  <link rel="icon" href="favicon.ico">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div id="dark-overlay"></div>
+  <div id="tip"></div>
+
+  <div id="stage">
+    <div class="regal-container">
+      <img src="images/regal.png" alt="Regal" class="regal">
+
+      <img src="images/majorasmask.png" alt="Moon" id="majora-moon" class="item moon-hidden">
+
+      <a href="https://letterboxd.com/janerbes/" target="_blank" rel="noopener noreferrer" class="hoverable klick" data-tip="Meine Filme auf Letterboxd">
+        <img src="images/deadpoolposter.png" alt="Deadpool Poster" class="item poster" loading="lazy">
+      </a>
+
+      <div class="hoverable">
+        <img src="images/games.png" alt="Minecraft" class="item games" loading="lazy">
+      </div>
+
+      <div class="hoverable">
+        <img src="images/sessel.png" alt="Sessel" class="item sessel" loading="lazy">
+      </div>
+
+      <div class="hoverable">
+        <img src="images/me.png" alt="Me" class="item me" loading="lazy">
+      </div>
+
+      <a href="MUSIC.html" class="hoverable klick" data-tip="Mein Musikarchiv">
+        <img src="images/music.png" alt="Music" class="item music" loading="lazy">
+      </a>
+
+      <a href="https://www.instagram.com/inthejangle/" target="_blank" rel="noopener noreferrer" class="hoverable klick" data-tip="Instagram">
+        <img src="images/camera.png" alt="camera" class="item camera" loading="lazy">
+      </a>
+
+      <div class="hoverable">
+        <img src="images/bookbg.png" alt="Bücherreihe" class="item book-row" loading="lazy">
+      </div>
+
+      <div class="hoverable klick" data-tip="Gästebuch" onclick="openModal()">
+        <img src="images/book.png" alt="Gästebuch" class="item guestbook" loading="lazy">
+      </div>
+
+      <a href="goose.html" class="hoverable klick" data-tip="Goose">
+        <img src="images/goose.png" alt="Goose, die Katze" class="item goose" loading="lazy">
+      </a>
+
+      <div class="hoverable klick" data-tip="Licht an / aus" onclick="toggleDarkMode()">
+        <img src="images/lavalamp.png" alt="lamp" class="item lamp" loading="lazy">
+      </div>
+
+      <div class="hoverable">
+        <img src="images/rubikscube.png" alt="cube" class="item cube" loading="lazy">
+      </div>
+
+      <div class="hoverable">
+        <img src="images/pteranodon.png" alt="pteranodon" class="item pteranodon" loading="lazy">
+      </div>
+
+      <div class="hoverable klick" data-tip="Video abspielen" onclick="openVideoModal()">
+        <img src="images/gamecube.png" alt="gamecube" class="item gamecube" loading="lazy">
+      </div>
+
+      <a href="drawbox.html" class="hoverable klick" data-tip="Zeichne etwas für mich">
+        <img src="images/wanderer.png" alt="wanderer" class="item wanderer" loading="lazy">
+      </a>
+
+      <div class="hoverable klick" data-tip="Klick mich" onclick="playSound('sounds/pikmin.mp3')">
+        <img src="images/smiski.png" alt="smiski" class="item smiski glow-in-dark" loading="lazy">
+      </div>
+
+      <div class="hoverable">
+        <img src="images/frosch.png" alt="frosch" class="item frosch glow-in-dark" loading="lazy">
+      </div>
+
+      <div class="hoverable">
+        <img src="images/table.png" alt="table" class="item table" loading="lazy">
+      </div>
+
+      <img src="images/spezi.png" alt="spezi" class="item spezi" loading="lazy">
+      <img src="images/jazzclubmm.png" alt="jazzclubmm" class="item jazzclubmm" loading="lazy">
+
+      <div class="hoverable">
+        <img src="images/teppisch.png" alt="teppisch" class="item teppisch" loading="lazy">
+      </div>
+
+      <div class="hoverable klick" data-tip="Klick mich" onclick="playSound('sounds/kirby.mp3', 0.7)">
+        <img src="images/kirby.png" alt="kirby" class="item kirby" loading="lazy">
+      </div>
+
+      <div class="hoverable">
+        <img src="images/kopfhoerer.png" alt="kopfhoerer" class="item kopfhoerer" loading="lazy">
+      </div>
+
+      <div class="hoverable klick" data-tip="Klick mich" onclick="playSound('sounds/yoshi.mp3')">
+        <img src="images/yoshi.png" alt="yoshi" class="item yoshi" loading="lazy">
+      </div>
+
+      <div class="hoverable">
+        <img src="images/gengar.png" alt="gengar" class="item gengar" loading="lazy">
+      </div>
+
+      <div class="hoverable">
+        <img src="images/outfit.png" alt="Outfit" class="item outfit" loading="lazy">
+      </div>
+    </div>
+  </div>
+
+  <div id="guestbookModal" class="modal">
+    <div class="modal-content">
+      <span class="close" onclick="closeModal()">&times;</span>
+      <div class="book-pages">
+        <iframe id="guestbookFrame" title="Gästebuch" data-src="https://myzukato.atabook.org"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <div id="videoModal" class="modal">
+    <div class="modal-content video-content">
+      <span class="close" onclick="closeVideoModal()">&times;</span>
+      <video id="gamecubeVideo" width="800" controls>
+        <source src="gamecube.mp4" type="video/mp4">
+      </video>
+    </div>
+  </div>
+
+  <script>
+    const stageWidth = 1920;
+    const stageHeight = 960;
+
+    function fitStage() {
+      const w = document.documentElement.clientWidth;
+      const h = window.innerHeight;
+      let s = Math.min(w / stageWidth, h / stageHeight);
+      s = Math.max(0.55, Math.min(s, 1.3));
+      document.documentElement.style.setProperty('--s', s);
+    }
+
+    fitStage();
+    window.addEventListener('resize', fitStage);
+
+    const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+    if (overflow > 0) {
+      window.scrollTo(overflow / 2, 0);
+    }
+
+
+    function playSound(file, vol) {
+      const audio = new Audio(file);
+      audio.volume = (vol === undefined) ? 1.0 : vol;
+      const p = audio.play();
+      if (p && p.catch) {
+        p.catch(function () {});
+      }
+    }
+
+
+    function openModal() {
+      const frame = document.getElementById('guestbookFrame');
+      if (!frame.getAttribute('src')) {
+        frame.setAttribute('src', frame.dataset.src);
+      }
+      document.getElementById('guestbookModal').style.display = 'flex';
+    }
+
+    function closeModal() {
+      document.getElementById('guestbookModal').style.display = 'none';
+    }
+
+    function openVideoModal() {
+      const video = document.getElementById('gamecubeVideo');
+      document.getElementById('videoModal').style.display = 'flex';
+      const p = video.play();
+      if (p && p.catch) {
+        p.catch(function () {});
+      }
+    }
+
+    function closeVideoModal() {
+      const video = document.getElementById('gamecubeVideo');
+      document.getElementById('videoModal').style.display = 'none';
+      video.pause();
+      video.currentTime = 0;
+    }
+
+    window.addEventListener('click', function (event) {
+      if (event.target === document.getElementById('guestbookModal')) {
+        closeModal();
+      }
+      if (event.target === document.getElementById('videoModal')) {
+        closeVideoModal();
+      }
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') {
+        closeModal();
+        closeVideoModal();
+      }
+    });
+
+
+    function toggleDarkMode() {
+      document.body.classList.toggle('dark-mode');
+      try {
+        localStorage.setItem('darkMode', document.body.classList.contains('dark-mode'));
+      } catch (e) {}
+    }
+
+    try {
+      if (localStorage.getItem('darkMode') === 'true') {
+        document.body.classList.add('dark-mode');
+      }
+    } catch (e) {}
+
+
+    const tip = document.getElementById('tip');
+
+    document.addEventListener('mousemove', function (event) {
+      const el = event.target.closest ? event.target.closest('[data-tip]') : null;
+      if (!el) {
+        tip.style.display = 'none';
+        return;
+      }
+      tip.textContent = el.dataset.tip;
+      tip.style.display = 'block';
+      let x = event.clientX + 14;
+      if (x + tip.offsetWidth > window.innerWidth) {
+        x = event.clientX - tip.offsetWidth - 14;
+      }
+      tip.style.left = x + 'px';
+      tip.style.top = (event.clientY + 18) + 'px';
+    });
+
+    document.documentElement.addEventListener('mouseleave', function () {
+      tip.style.display = 'none';
+    });
+
+
+    function startMoonCycle() {
+      const appearTime = Math.floor(Math.random() * (180000 - 60000 + 1) + 60000);
+      setTimeout(function () {
+        const moon = document.getElementById('majora-moon');
+        if (moon) {
+          moon.style.opacity = '1';
+          playSound('sounds/moon.mp3', 0.3);
+          setTimeout(function () {
+            moon.style.opacity = '0';
+            startMoonCycle();
+          }, 10000);
+        }
+      }, appearTime);
+    }
+
+    startMoonCycle();
+
+
+    const konamiCode = [
+      'ArrowUp', 'ArrowUp',
+      'ArrowDown', 'ArrowDown',
+      'ArrowLeft', 'ArrowRight',
+      'ArrowLeft', 'ArrowRight',
+      'b', 'a'
+    ];
+    let konamiPosition = 0;
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === konamiCode[konamiPosition]) {
+        konamiPosition++;
+        if (konamiPosition === konamiCode.length) {
+          triggerKonamiEgg();
+          konamiPosition = 0;
+        }
+      } else {
+        konamiPosition = (event.key === konamiCode[0]) ? 1 : 0;
+      }
+    });
+
+    function triggerKonamiEgg() {
+      function fire() {
+        confetti({
+          particleCount: 200,
+          spread: 160,
+          origin: { y: 0.6 },
+          colors: ['#00ff00', '#ffffff', '#ff00de']
+        });
+      }
+      if (window.confetti) {
+        fire();
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = 'confetti.js';
+      script.onload = fire;
+      document.head.appendChild(script);
+    }
+  </script>
+</body>
+</html>

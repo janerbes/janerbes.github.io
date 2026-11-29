@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Musik Archiv</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* ---- ADMIN BUTTON ---- */
+    .add-btn {
+      background: transparent;
+      border: 1px dashed #000;
+      color: #000;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.9rem;
+      padding: 8px 10px;
+      cursor: pointer;
+      width: 100%;
+      text-align: left;
+      margin-top: 10px;
+      transition: all 0.15s;
+    }
+    .add-btn:hover { background: #000; color: #fff; border-style: solid; }
+
+    /* ---- ZURÜCK-BUTTON: Abstand von der Taskbar ---- */
+    .exit-btn { margin-bottom: 30px; }
+
+    /* ---- ADMIN MODAL ---- */
+    #adminModal {
+      display: none;
+      position: fixed;
+      z-index: 2000;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      backdrop-filter: blur(4px);
+      justify-content: center;
+      align-items: center;
+    }
+    #adminModal.open { display: flex; }
+
+    .admin-modal-content {
+      background: #fff;
+      border: 2px solid #000;
+      padding: 30px 35px;
+      width: 480px;
+      max-width: 92vw;
+      max-height: 90vh;
+      overflow-y: auto;
+      font-family: 'Courier New', Courier, monospace;
+      position: relative;
+      animation: slideUp 0.25s ease;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+
+    .admin-modal-content h2 {
+      margin: 0 0 20px 0;
+      border-bottom: 2px solid #000;
+      padding-bottom: 12px;
+      font-size: 1.1rem;
+      letter-spacing: 2px;
+    }
+
+    .close-admin {
+      position: absolute;
+      right: 14px; top: 12px;
+      background: none; border: none;
+      font-size: 1.4rem; cursor: pointer;
+      line-height: 1; color: #555;
+    }
+    .close-admin:hover { color: #000; }
+
+    /* ---- FORM ---- */
+    .form-row { display: flex; gap: 12px; }
+    .form-row .form-group { flex: 1; }
+
+    .form-group { margin-bottom: 14px; }
+    .form-group label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: bold;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+      color: #444;
+    }
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid #bbb;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.88rem;
+      box-sizing: border-box;
+      background: #fafafa;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      outline: none; border-color: #000;
+      box-shadow: 0 0 0 2px rgba(0,0,0,0.08);
+      background: #fff;
+    }
+    .form-group textarea { height: 75px; resize: vertical; }
+    .form-group small { display: block; color: #888; font-size: 0.72rem; margin-top: 3px; }
+
+    /* ---- SUBMIT / CANCEL ---- */
+    .form-actions { display: flex; gap: 10px; margin-top: 18px; }
+    .btn-submit {
+      background: #000; color: #fff;
+      border: 2px solid #000;
+      padding: 10px 0;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.9rem; font-weight: bold;
+      cursor: pointer; flex: 1;
+      letter-spacing: 1px;
+      transition: background 0.15s;
+    }
+    .btn-submit:hover { background: #333; }
+    .btn-cancel {
+      background: transparent; color: #000;
+      border: 1px solid #aaa;
+      padding: 10px 20px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.9rem; cursor: pointer;
+    }
+    .btn-cancel:hover { background: #f0f0f0; }
+
+    /* ---- EXPORT ---- */
+    .admin-divider { border: none; border-top: 1px dashed #ccc; margin: 22px 0 18px; }
+    .export-section p { font-size: 0.78rem; color: #666; margin: 0 0 10px; }
+    .export-section code { background: #eee; padding: 1px 4px; font-size: 0.75rem; }
+    .export-btn {
+      background: transparent;
+      border: 1px solid #000;
+      padding: 7px 16px;
+      font-family: 'Courier New', Courier, monospace;
+      cursor: pointer; font-size: 0.82rem;
+      transition: all 0.15s;
+    }
+    .export-btn:hover { background: #000; color: #fff; }
+
+    /* ---- DELETE in table ---- */
+    .delete-entry-btn {
+      background: none; border: none;
+      color: #ccc; cursor: pointer;
+      font-size: 0.95rem; padding: 2px 5px;
+      transition: color 0.15s;
+    }
+    .delete-entry-btn:hover { color: #c00; }
+
+    /* ---- TOAST ---- */
+    .toast {
+      position: fixed;
+      bottom: 28px; right: 28px;
+      background: #000; color: #fff;
+      padding: 11px 18px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.85rem;
+      z-index: 9999;
+      animation: toastIn 0.25s ease, toastOut 0.3s ease 2.7s forwards;
+      pointer-events: none;
+    }
+    @keyframes toastIn  { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+    @keyframes toastOut { to   { opacity: 0; transform: translateY(10px); } }
+  </style>
+</head>
+<body class="music-page-layout">
+
+  <nav class="sidebar">
+    <div class="sidebar-header">MENU</div>
+
+    <button onclick="switchTab('latest')" class="nav-btn active" id="btn-latest">
+      > Latest Pickup
+    </button>
+    <button onclick="switchTab('collection')" class="nav-btn" id="btn-collection">
+      > Meine Sammlung
+    </button>
+
+    <!-- Admin-Button -->
+    <button onclick="openAdminModal()" class="add-btn">+ Eintrag hinzufügen</button>
+
+    <div class="spacer"></div>
+    <a href="index.html" class="exit-btn">< Zurück</a>
+  </nav>
+
+  <main class="content-area">
+
+    <!-- LATEST PICKUPS -->
+    <div id="view-latest" class="view-section">
+      <h1 class="page-title">latest pickups</h1>
+      <div id="latest-container"></div>
+    </div>
+
+    <!-- SAMMLUNG -->
+    <div id="view-collection" class="view-section" style="display:none;">
+      <h1 class="page-title">SAMMLUNG</h1>
+      <div class="collection-filters">
+        <button onclick="filterTable('all')"   class="filter-btn active" id="filter-all">ALLE</button>
+        <button onclick="filterTable('vinyl')" class="filter-btn"        id="filter-vinyl">VINYL</button>
+        <button onclick="filterTable('cd')"    class="filter-btn"        id="filter-cd">CD</button>
+      </div>
+      <table class="excel-table">
+        <thead>
+          <tr>
+            <th style="width:38%;">INTERPRET</th>
+            <th style="width:38%;">ALBUM</th>
+            <th style="width:17%;">FORMAT</th>
+            <th style="width:7%; text-align:center;">✕</th>
+          </tr>
+        </thead>
+        <tbody id="collection-table-body"></tbody>
+      </table>
+    </div>
+
+  </main>
+
+  <!-- ===== ADMIN MODAL ===== -->
+  <div id="adminModal">
+    <div class="admin-modal-content">
+      <button class="close-admin" onclick="closeAdminModal()" title="Schließen">✕</button>
+      <h2>+ NEUER EINTRAG</h2>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Format *</label>
+          <select id="f-format">
+            <option value="vinyl">🔴 Vinyl</option>
+            <option value="cd">🔵 CD</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Datum</label>
+          <input type="text" id="f-date" placeholder="z.B. Mai 2025">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Künstler / Interpret *</label>
+        <input type="text" id="f-artist" placeholder="z.B. Radiohead" autocomplete="off">
+      </div>
+
+      <div class="form-group">
+        <label>Album *</label>
+        <input type="text" id="f-album" placeholder="z.B. OK Computer" autocomplete="off">
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Typ</label>
+          <input type="text" id="f-type" placeholder="LP, Single, EP …">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Cover-Bild (Pfad oder URL)</label>
+        <input type="text" id="f-img" placeholder="musicimages/okcomputer.png">
+        <small>Leer lassen → Platzhalter wird verwendet</small>
+      </div>
+
+      <div class="form-group">
+        <label>Meine Notiz / Review</label>
+        <textarea id="f-review" placeholder="Was magst du an diesem Album?"></textarea>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn-submit" onclick="submitEntry()">✓ HINZUFÜGEN</button>
+        <button class="btn-cancel" onclick="closeAdminModal()">Abbrechen</button>
+      </div>
+
+      <hr class="admin-divider">
+
+      <div class="export-section">
+        <p>
+          💾 <strong>Backup:</strong> Exportiere deine Sammlung und füge den Code als
+          <code>defaultData</code> in deine <code>music_data.js</code> ein —
+          dann ist alles auch ohne localStorage gespeichert.
+        </p>
+        <button class="export-btn" onclick="exportData()">↓ Als JS-Code kopieren</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="music_data.js"></script>
+
+  <script>
+    // Escape-Taste schließt das Modal
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeAdminModal();
+    });
+    // Klick außerhalb schließt das Modal
+    document.getElementById('adminModal').addEventListener('click', function(e) {
+      if (e.target === this) closeAdminModal();
+    });
+    // Enter im Formular = Hinzufügen
+    document.getElementById('adminModal').addEventListener('keydown', e => {
+      if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') submitEntry();
+    });
+  </script>
+</body>
+</html>
