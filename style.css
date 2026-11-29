@@ -456,7 +456,6 @@ html.room-page body {
   .spacer { display: none; }
   .nav-btn { padding: 6px 0; border-bottom: none; font-size: 1rem; }
   .nav-btn.active { margin-bottom: 0; }
-  .add-btn { width: auto; margin-top: 0; }
   .exit-btn { order: -1; margin-bottom: 0; padding: 4px 8px; }
   .content-area { padding: 20px 16px; overflow: visible; }
   .latest-card { flex-direction: column; gap: 16px; padding: 16px; }
@@ -464,3 +463,11 @@ html.room-page body {
   .excel-table { font-size: 0.85rem; }
   .excel-table th, .excel-table td { padding: 6px; }
 }
+
+.archive-heading {
+  margin: 40px 0 20px;
+  border-bottom: 2px solid #000;
+  padding-bottom: 5px;
+}
+
+.excel-table td:last-child { white-space: nowrap; }

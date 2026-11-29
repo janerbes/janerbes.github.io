@@ -96,7 +96,7 @@
         <img src="images/wanderer.webp" alt="wanderer" class="item wanderer">
       </a>
 
-      <div class="hoverable klick" role="button" tabindex="0" data-tip="Klick mich" onclick="playSound('sounds/pikmin.mp3')">
+      <div class="hoverable klick" role="button" tabindex="0" data-tip="Klick mich" onclick="playSound('pikmin')">
         <img src="images/smiski.webp" alt="smiski" class="item smiski glow-in-dark">
       </div>
 
@@ -115,7 +115,7 @@
         <img src="images/teppisch.webp" alt="teppisch" class="item teppisch">
       </div>
 
-      <div class="hoverable klick" role="button" tabindex="0" data-tip="Klick mich" onclick="playSound('sounds/kirby.mp3', 0.7)">
+      <div class="hoverable klick" role="button" tabindex="0" data-tip="Klick mich" onclick="playSound('kirby')">
         <img src="images/kirby.webp" alt="kirby" class="item kirby">
       </div>
 
@@ -123,7 +123,7 @@
         <img src="images/kopfhoerer.webp" alt="kopfhoerer" class="item kopfhoerer">
       </div>
 
-      <div class="hoverable klick" role="button" tabindex="0" data-tip="Klick mich" onclick="playSound('sounds/yoshi.mp3')">
+      <div class="hoverable klick" role="button" tabindex="0" data-tip="Klick mich" onclick="playSound('yoshi')">
         <img src="images/yoshi.webp" alt="yoshi" class="item yoshi">
       </div>
 
@@ -220,9 +220,32 @@
     });
 
 
-    function playSound(file, vol) {
-      const audio = new Audio(file);
-      audio.volume = (vol === undefined) ? 1.0 : vol;
+    // ---- SOUNDS ----
+    // Gesamtlautstärke: 1 = normal, 0.5 = halb so laut
+    const MASTER_VOLUME = 1;
+
+    // Pro Sound gemessen und angeglichen, damit alle ungefähr gleich laut sind
+    const SOUNDS = {
+      kirby:  { file: 'sounds/kirby.mp3',  volume: 0.16 },
+      pikmin: { file: 'sounds/pikmin.mp3', volume: 0.40 },
+      yoshi:  { file: 'sounds/yoshi.mp3',  volume: 0.70 },
+      moon:   { file: 'sounds/moon.mp3',   volume: 0.18 }
+    };
+
+    const playing = {};
+
+    function playSound(name) {
+      const sound = SOUNDS[name];
+      if (!sound) return;
+      // Läuft der Sound schon, von vorne starten statt übereinander zu stapeln
+      let audio = playing[name];
+      if (!audio) {
+        audio = new Audio(sound.file);
+        playing[name] = audio;
+      }
+      audio.pause();
+      audio.currentTime = 0;
+      audio.volume = Math.min(1, sound.volume * MASTER_VOLUME);
       const p = audio.play();
       if (p && p.catch) {
         p.catch(function () {});
@@ -318,7 +341,7 @@
         const moon = document.getElementById('majora-moon');
         if (moon) {
           moon.style.opacity = '1';
-          playSound('sounds/moon.mp3', 0.3);
+          playSound('moon');
           setTimeout(function () {
             moon.style.opacity = '0';
             startMoonCycle();
