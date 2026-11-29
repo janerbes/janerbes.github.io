@@ -23,8 +23,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Jan's super cool Website</title>
   <meta name="description" content="Mein kleines Zimmer im Internet.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ichbinjan.com">
   <meta property="og:title" content="Jan's super cool Website">
   <meta property="og:description" content="Mein kleines Zimmer im Internet.">
+  <meta property="og:url" content="https://ichbinjan.com/">
+  <meta property="og:image" content="https://ichbinjan.com/images/preview.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Jans Zimmer: Regal, Kirby, Yoshi, Deadpool-Poster und eine Katze im Sessel">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.ico">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -119,8 +127,8 @@
         <img src="images/kirby.webp" alt="kirby" class="item kirby">
       </div>
 
-      <div class="hoverable">
-        <img src="images/kopfhoerer.webp" alt="kopfhoerer" class="item kopfhoerer">
+      <div class="hoverable" id="songSpot">
+        <img src="images/kopfhoerer.webp" alt="Kopfhörer" class="item kopfhoerer">
       </div>
 
       <div class="hoverable klick" role="button" tabindex="0" data-tip="Klick mich" onclick="playSound('yoshi')">
@@ -143,6 +151,17 @@
       <div class="book-pages">
         <iframe id="guestbookFrame" title="Gästebuch" data-src="https://myzukato.atabook.org"></iframe>
       </div>
+    </div>
+  </div>
+
+  <div id="songModal" class="modal">
+    <div class="song-card">
+      <span class="close" onclick="closeSongModal()">&times;</span>
+      <p class="song-label" id="songLabel">Song des Monats</p>
+      <h2 class="song-title" id="songTitle"></h2>
+      <p class="song-artist" id="songArtist"></p>
+      <div class="song-player" id="songPlayer"></div>
+      <p class="song-note" id="songNote"></p>
     </div>
   </div>
 
@@ -281,6 +300,59 @@
       video.currentTime = 0;
     }
 
+    // ---- SONG DES MONATS (Kopfhörer) ----
+    // link: Spotify- oder YouTube-Link zum Song. Leer = Kopfhörer sind nur Deko.
+    const SONG = {
+      month:  '',
+      artist: '',
+      title:  '',
+      link:   '',
+      note:   ''
+    };
+
+    function songEmbedUrl(link) {
+      let m = link.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(track|album|playlist)\/([A-Za-z0-9]+)/);
+      if (m) return 'https://open.spotify.com/embed/' + m[1] + '/' + m[2];
+      m = link.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([\w-]{11})/);
+      if (m) return 'https://www.youtube-nocookie.com/embed/' + m[1];
+      return null;
+    }
+
+    function openSongModal() {
+      const url = songEmbedUrl(SONG.link);
+      const player = document.getElementById('songPlayer');
+      player.innerHTML = '';
+      if (url) {
+        const frame = document.createElement('iframe');
+        frame.src = url;
+        frame.title = 'Song des Monats';
+        frame.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
+        frame.loading = 'lazy';
+        frame.className = url.indexOf('spotify') > -1 ? 'spotify' : 'youtube';
+        player.appendChild(frame);
+      }
+      document.getElementById('songModal').style.display = 'flex';
+    }
+
+    function closeSongModal() {
+      document.getElementById('songModal').style.display = 'none';
+      document.getElementById('songPlayer').innerHTML = '';  // stoppt die Musik
+    }
+
+    if (SONG.link && songEmbedUrl(SONG.link)) {
+      const spot = document.getElementById('songSpot');
+      spot.classList.add('klick');
+      spot.setAttribute('role', 'button');
+      spot.setAttribute('tabindex', '0');
+      spot.dataset.tip = 'Song des Monats';
+      spot.addEventListener('click', openSongModal);
+      document.getElementById('songLabel').textContent =
+        'Song des Monats' + (SONG.month ? ' · ' + SONG.month : '');
+      document.getElementById('songTitle').textContent = SONG.title;
+      document.getElementById('songArtist').textContent = SONG.artist;
+      document.getElementById('songNote').textContent = SONG.note;
+    }
+
     window.addEventListener('click', function (event) {
       if (event.target === document.getElementById('guestbookModal')) {
         closeModal();
@@ -288,12 +360,16 @@
       if (event.target === document.getElementById('videoModal')) {
         closeVideoModal();
       }
+      if (event.target === document.getElementById('songModal')) {
+        closeSongModal();
+      }
     });
 
     document.addEventListener('keydown', function (event) {
       if (event.key === 'Escape') {
         closeModal();
         closeVideoModal();
+        closeSongModal();
       }
     });
 
@@ -393,5 +469,6 @@
       document.head.appendChild(script);
     }
   </script>
+  <script src="xmas.js"></script>
 </body>
 </html>

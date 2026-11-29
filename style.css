@@ -5,13 +5,13 @@
 
 body {
   background: var(--background-color);
-  background-image: url("https://sadhost.neocities.org/images/tiles/trees.png");
+  background-image: url("images/trees.png");
   background-repeat: repeat;
   background-size: auto;
   margin: 0;
   min-height: 100vh;
   display: flex;
-  cursor: url('https://sadhost.neocities.org/images/cursor.webp'), auto;
+  cursor: auto;
 }
 
 /* ---- DARK MODE OVERLAY ---- */
@@ -471,3 +471,70 @@ html.room-page body {
 }
 
 .excel-table td:last-child { white-space: nowrap; }
+
+/* ---- WEIHNACHTEN (xmas.js, nur im Dezember) ---- */
+.xmas-garland,
+.xmas-hat {
+  position: absolute;
+  pointer-events: none;
+  overflow: visible;
+}
+.xmas-garland { z-index: 16; }
+.xmas-hat { z-index: 31; transform: rotate(-8deg); transform-origin: bottom center; }
+.xmas-bulb {
+  filter: drop-shadow(0 0 4px currentColor);
+  animation: bulbBlink 1.8s ease-in-out infinite;
+}
+@keyframes bulbBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+/* Im Dunkeln leuchten die Lichter über dem Nacht-Overlay */
+body.dark-mode .xmas-garland { z-index: 950; }
+
+#snow {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 600;
+}
+
+/* ---- SONG DES MONATS ---- */
+.klick .kopfhoerer { pointer-events: auto; }
+
+.song-card {
+  position: relative;
+  background: #fff;
+  border: 2px solid #000;
+  box-shadow: 6px 6px 0 #000;
+  width: min(440px, 92vw);
+  padding: 22px 22px 18px;
+  font-family: 'Courier New', Courier, monospace;
+  animation: slideUpSong 0.25s ease;
+}
+@keyframes slideUpSong {
+  from { transform: translateY(16px); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+.song-card .close { top: 8px; right: 14px; }
+.song-label {
+  margin: 0 0 10px;
+  font-size: 0.75rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #666;
+}
+.song-title { margin: 0; font-size: 1.3rem; }
+.song-artist { margin: 2px 0 14px; }
+.song-player iframe { display: block; width: 100%; border: 0; border-radius: 12px; }
+.song-player iframe.spotify { height: 152px; }
+.song-player iframe.youtube { aspect-ratio: 16 / 9; height: auto; }
+.song-note {
+  margin: 12px 0 0;
+  font-style: italic;
+  border-top: 1px dotted #000;
+  padding-top: 10px;
+}
+.song-note:empty { display: none; }
