@@ -820,54 +820,47 @@ function noiseBuffer(sec) {
   return buf;
 }
 
-// Schnurren: rauer, pulsierender Brumm-Ton (ca. 25 Schläge pro Sekunde),
-// in zwei „Atemzügen“ – einatmen, kurz Pause, ausatmen
-function purr(dur = 2.4) {
+// Schnurren: weiches, tiefes Rauschen, das sanft flattert – ein Atemzug, nie doppelt
+let purrUntil = 0;
+function purr(dur = 1.8) {
   if (muted) return;
   const ctx = ac();
+  if (ctx.currentTime < purrUntil) return;          // läuft schon – nicht überlagern
   const t0 = ctx.currentTime + 0.02;
+  purrUntil = t0 + dur;
 
-  // Grundton: tiefes Knurren aus Rauschen
   const src = ctx.createBufferSource();
-  src.buffer = noiseBuffer(dur);
-  const band = ctx.createBiquadFilter();
-  band.type = 'bandpass';
-  band.frequency.value = 180;
-  band.Q.value = 0.7;
-  // dazu ein leiser Brummton, damit es auf Handy-Lautsprechern hörbar ist
-  const hum = ctx.createOscillator();
-  hum.type = 'sawtooth';
-  hum.frequency.value = 52;
-  const humFilter = ctx.createBiquadFilter();
-  humFilter.type = 'lowpass';
-  humFilter.frequency.value = 420;
-  const humGain = ctx.createGain();
-  humGain.gain.value = 0.22;
+  src.buffer = noiseBuffer(dur + 0.1);
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 420;
+  const peak = ctx.createBiquadFilter();
+  peak.type = 'peaking';
+  peak.frequency.value = 140;
+  peak.gain.value = 9;
 
-  // das typische Flattern: Lautstärke pulsiert ~25-mal pro Sekunde (immer positiv)
-  const pulse = ctx.createGain();
-  pulse.gain.value = 0.5;
+  // sanftes Flattern (~23 Hz), Lautstärke bleibt immer positiv
+  const flutter = ctx.createGain();
+  flutter.gain.value = 0.35;
   const lfo = ctx.createOscillator();
-  lfo.type = 'triangle';
-  lfo.frequency.value = 25;
-  const lfoDepth = ctx.createGain();
-  lfoDepth.gain.value = 0.48;
-  lfo.connect(lfoDepth).connect(pulse.gain);
+  lfo.type = 'sine';
+  lfo.frequency.value = 23;
+  const depth = ctx.createGain();
+  depth.gain.value = 0.3;
+  lfo.connect(depth).connect(flutter.gain);
 
-  // zwei Atemzüge
+  // ein ruhiger Atemzug: weich rein, lang halten, weich raus
   const env = ctx.createGain();
-  const half = dur / 2;
   env.gain.setValueAtTime(0, t0);
-  env.gain.linearRampToValueAtTime(0.9, t0 + 0.18);
-  env.gain.linearRampToValueAtTime(0.75, t0 + half - 0.12);
-  env.gain.linearRampToValueAtTime(0.15, t0 + half);
-  env.gain.linearRampToValueAtTime(0.7, t0 + half + 0.15);
+  env.gain.linearRampToValueAtTime(0.45, t0 + 0.35);
+  env.gain.setValueAtTime(0.45, t0 + dur - 0.6);
   env.gain.linearRampToValueAtTime(0, t0 + dur);
 
-  src.connect(band).connect(pulse);
-  hum.connect(humFilter).connect(humGain).connect(pulse);
-  pulse.connect(env).connect(ctx.destination);
-  [src, hum, lfo].forEach(n => { n.start(t0); n.stop(t0 + dur + 0.05); });
+  src.connect(lp).connect(peak).connect(flutter).connect(env).connect(ctx.destination);
+  src.start(t0);
+  lfo.start(t0);
+  src.stop(t0 + dur + 0.05);
+  lfo.stop(t0 + dur + 0.05);
 }
 
 // Tipp-Geräusch für die Dialogbox (wie Text in alten Spielen)
@@ -1180,7 +1173,7 @@ if (XMAS) {
 
   let opened = false;
   register([p1.userData.box, p1.userData.lid.children[0]], 'Geschenk', [-4.6, -2.3], () => {
-    if (opened) { toast('Leer. Das Geschenk war wohl, dass du hier bist.'); return; }
+    if (opened) { toast('Schon ausgepackt.'); return; }
     opened = true;
     presentAnim.t = 0;
     presentAnim.lid = p1.userData.lid;
