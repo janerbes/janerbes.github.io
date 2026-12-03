@@ -1,5 +1,5 @@
 /* ============================================================
-   JANS ZIMMER IN 3D  –  zimmer.js  (Testversion)
+   JANS ZIMMER IN 3D  –  zimmer.js
    Papier-Diorama in der Ego-Perspektive: Du stehst selbst im Zimmer,
    deine Sachen sind Pappaufsteller, Goose lebt, der Fernseher läuft.
    ============================================================ */
