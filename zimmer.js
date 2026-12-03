@@ -659,7 +659,7 @@ scene.add(lampGlow);
    DU (Ego-Perspektive)
    ============================================================ */
 const player = {
-  x: 0, z: 3.4, yaw: 0, pitch: -0.12,
+  x: 0.3, z: 1.4, yaw: 0, pitch: -0.12,
   target: null, pending: null, lookAt: null, t: 0
 };
 
