@@ -1,7 +1,7 @@
 /* ============================================================
    JANS ZIMMER IN 3D  –  zimmer.js  (Testversion)
-   Papier-Diorama: Deine Sachen stehen als Pappaufsteller im Raum,
-   du läufst als Pixel-Figur herum, Goose lebt, der Fernseher läuft.
+   Papier-Diorama in der Ego-Perspektive: Du stehst selbst im Zimmer,
+   deine Sachen sind Pappaufsteller, Goose lebt, der Fernseher läuft.
    ============================================================ */
 import * as THREE from 'three';
 
@@ -12,8 +12,7 @@ const SONG = { month: '', artist: '', title: '', link: '' };
 const SOUNDS = {
   kirby:  { file: 'sounds/kirby.mp3',  volume: 0.16 },
   pikmin: { file: 'sounds/pikmin.mp3', volume: 0.40 },
-  yoshi:  { file: 'sounds/yoshi.mp3',  volume: 0.70 },
-  click:  { file: 'sounds/click.mp3',  volume: 0.30 }
+  yoshi:  { file: 'sounds/yoshi.mp3',  volume: 0.70 }
 };
 
 // Bildgrößen (Breite × Höhe in Pixeln) für die richtigen Seitenverhältnisse
@@ -26,9 +25,10 @@ const SIZES = {
   kirby: [375, 375], table: [440, 424], frosch: [250, 178], kopfhoerer: [250, 110]
 };
 
-// Raumgröße (in Metern, ungefähr)
+// Raumgröße
 const ROOM = { xMin: -8, xMax: 8, zBack: -4.6, zFront: 5, height: 6.5 };
-const WALK = { xMin: -7.3, xMax: 7.3, zMin: -3.45, zMax: 4.2 };
+const WALK = { xMin: -7.4, xMax: 7.4, zMin: -3.2, zMax: 4.4 };
+const EYE = 2.35;            // Augenhöhe
 
 /* ============================================================
    GRUNDGERÜST
@@ -39,18 +39,17 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
-const BG_DAY = new THREE.Color('#132016');
-const BG_NIGHT = new THREE.Color('#04060b');
-scene.background = BG_DAY.clone();
+scene.background = new THREE.Color('#04060b');
 
-const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
+const camera = new THREE.PerspectiveCamera(65, 1, 0.05, 200);
+camera.rotation.order = 'YXZ';
 const isPortrait = () => window.innerWidth < window.innerHeight;
 
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
-  camera.fov = isPortrait() ? 50 : 42;
+  camera.fov = isPortrait() ? 82 : 65;
   camera.updateProjectionMatrix();
 }
 window.addEventListener('resize', resize);
@@ -69,7 +68,7 @@ function tex(url) {
   if (!texCache[url]) {
     const t = loader.load(url);
     t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 4;
+    t.anisotropy = 8;
     texCache[url] = t;
   }
   return texCache[url];
@@ -94,11 +93,15 @@ function dimmable(mat, glow) {
 /* ============================================================
    PAPPAUFSTELLER (ausgeschnittene Fotos als Flächen im Raum)
    ============================================================ */
+const billboards = [];     // drehen sich immer zu dir
+// Durchsichtiger Rand unten im Bild (Anteil der Höhe) – damit Sachen auf dem Boden stehen
+const BOTTOM_PAD = { regal: 0.098, sessel: 0.022, yoshi: 0.087, table: 0.026, goose: 0.065 };
 function cutout(name, width, opts = {}) {
   const [iw, ih] = SIZES[name];
   const h = width * ih / iw;
   const geo = new THREE.PlaneGeometry(width, h);
-  geo.translate(0, h / 2, 0);                    // Ursprung = unten Mitte
+  const pad = opts.ground ? (BOTTOM_PAD[name] || 0) * h : 0;
+  geo.translate(0, h / 2 - pad, 0);              // Ursprung = unten Mitte (sichtbarer Fuß)
   const mat = dimmable(new THREE.MeshBasicMaterial({
     map: tex('images/' + name + '.webp'),
     alphaTest: 0.5,
@@ -167,40 +170,8 @@ function woodTexture() {
   const t = canvasTex(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(3, 2);
+  t.anisotropy = 8;
   return t;
-}
-
-// Orientteppich (selbst gezeichnet)
-function rugTexture() {
-  const c = document.createElement('canvas');
-  c.width = 640; c.height = 400;
-  const g = c.getContext('2d');
-  g.fillStyle = '#7a1414'; g.fillRect(0, 0, 640, 400);
-  const band = (inset, color, w) => { g.strokeStyle = color; g.lineWidth = w; g.strokeRect(inset, inset, 640 - inset * 2, 400 - inset * 2); };
-  band(10, '#1b2440', 16); band(26, '#e8d6a8', 4); band(40, '#9c2a1c', 18); band(56, '#e8d6a8', 3);
-  // Muster in der Bordüre
-  g.fillStyle = '#e8d6a8';
-  for (let x = 50; x < 600; x += 22) { g.fillRect(x, 36, 8, 8); g.fillRect(x, 356, 8, 8); }
-  for (let y = 50; y < 360; y += 22) { g.fillRect(36, y, 8, 8); g.fillRect(596, y, 8, 8); }
-  // Rauten-Medaillon
-  const diamond = (cx, cy, rx, ry, color) => {
-    g.fillStyle = color; g.beginPath();
-    g.moveTo(cx, cy - ry); g.lineTo(cx + rx, cy); g.lineTo(cx, cy + ry); g.lineTo(cx - rx, cy); g.closePath(); g.fill();
-  };
-  diamond(320, 200, 170, 120, '#1b2440');
-  diamond(320, 200, 140, 98, '#c58a2a');
-  diamond(320, 200, 110, 76, '#7a1414');
-  diamond(320, 200, 60, 42, '#e8d6a8');
-  diamond(320, 200, 30, 21, '#1b2440');
-  for (const [cx, cy] of [[120, 110], [520, 110], [120, 290], [520, 290]]) {
-    diamond(cx, cy, 40, 28, '#c58a2a'); diamond(cx, cy, 20, 14, '#1b2440');
-  }
-  // Fransen-Look & Struktur
-  for (let i = 0; i < 4000; i++) {
-    g.fillStyle = 'rgba(0,0,0,' + Math.random() * 0.12 + ')';
-    g.fillRect(Math.random() * 640, Math.random() * 400, 2, 2);
-  }
-  return canvasTex(c);
 }
 
 // Tannen-Tapete (jede Wand bekommt ihre eigene Textur wegen der Wiederholung)
@@ -216,49 +187,78 @@ function wall(width, height, repeatX) {
   return m;
 }
 
-// Boden als dicke Platte (Diorama-Sockel)
-const floorDepth = ROOM.zFront - ROOM.zBack;
+const roomW = ROOM.xMax - ROOM.xMin;
+const roomD = ROOM.zFront - ROOM.zBack;
+const roomCz = (ROOM.zBack + ROOM.zFront) / 2;
+
 const floorMat = dimmable(new THREE.MeshBasicMaterial({ map: woodTexture() }));
-const baseMat = dimmable(new THREE.MeshBasicMaterial({ color: 0x3a2412 }));
-const floor = new THREE.Mesh(
-  new THREE.BoxGeometry(ROOM.xMax - ROOM.xMin, 0.5, floorDepth),
-  [baseMat, baseMat, floorMat, baseMat, baseMat, baseMat]
-);
-floor.position.set(0, -0.25, (ROOM.zBack + ROOM.zFront) / 2);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomD), floorMat);
+floor.rotation.x = -Math.PI / 2;
+floor.position.set(0, 0, roomCz);
 scene.add(floor);
 
-const floorPlane = new THREE.Mesh(
-  new THREE.PlaneGeometry(ROOM.xMax - ROOM.xMin, floorDepth),
-  new THREE.MeshBasicMaterial({ visible: false })
-);
-floorPlane.rotation.x = -Math.PI / 2;
-floorPlane.position.set(0, 0, (ROOM.zBack + ROOM.zFront) / 2);
-scene.add(floorPlane);
-
-const rug = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 5.2), dimmable(new THREE.MeshBasicMaterial({ map: rugTexture() })));
+// Dein alter Teppich – Perspektive herausgerechnet, damit er flach liegt
+const rug = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 5.4), dimmable(new THREE.MeshBasicMaterial({ map: tex('images/teppich_flach.webp') })));
 rug.rotation.x = -Math.PI / 2;
-rug.position.set(0, 0.01, 0.4);
+rug.position.set(0, 0.01, 0.3);
 scene.add(rug);
 
-const backWall = wall(ROOM.xMax - ROOM.xMin, ROOM.height, 14);
+const backWall = wall(roomW, ROOM.height, 14);
 backWall.position.set(0, ROOM.height / 2, ROOM.zBack);
-const leftWall = wall(floorDepth, ROOM.height, 8);
+const frontWall = wall(roomW, ROOM.height, 14);
+frontWall.rotation.y = Math.PI;
+frontWall.position.set(0, ROOM.height / 2, ROOM.zFront);
+const leftWall = wall(roomD, ROOM.height, 8);
 leftWall.rotation.y = Math.PI / 2;
-leftWall.position.set(ROOM.xMin, ROOM.height / 2, (ROOM.zBack + ROOM.zFront) / 2);
-const rightWall = wall(floorDepth, ROOM.height, 8);
+leftWall.position.set(ROOM.xMin, ROOM.height / 2, roomCz);
+const rightWall = wall(roomD, ROOM.height, 8);
 rightWall.rotation.y = -Math.PI / 2;
-rightWall.position.set(ROOM.xMax, ROOM.height / 2, (ROOM.zBack + ROOM.zFront) / 2);
+rightWall.position.set(ROOM.xMax, ROOM.height / 2, roomCz);
 
-// Fußleisten
+const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomD), dimmable(new THREE.MeshBasicMaterial({ color: 0xe8e2d4 })));
+ceiling.rotation.x = Math.PI / 2;
+ceiling.position.set(0, ROOM.height, roomCz);
+scene.add(ceiling);
+
+// Fußleisten & Deckenleisten rundherum
 const trimMat = dimmable(new THREE.MeshBasicMaterial({ color: 0xe9e2d0 }));
-const trimBack = new THREE.Mesh(new THREE.BoxGeometry(ROOM.xMax - ROOM.xMin, 0.18, 0.06), trimMat);
-trimBack.position.set(0, 0.09, ROOM.zBack + 0.03);
-scene.add(trimBack);
-for (const side of [-1, 1]) {
-  const t = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.18, floorDepth), trimMat);
-  t.position.set(side * (ROOM.xMax - 0.03), 0.09, (ROOM.zBack + ROOM.zFront) / 2);
-  scene.add(t);
+function trims(y, h) {
+  const a = new THREE.Mesh(new THREE.BoxGeometry(roomW, h, 0.06), trimMat);
+  a.position.set(0, y, ROOM.zBack + 0.03);
+  const b = a.clone();
+  b.position.z = ROOM.zFront - 0.03;
+  const c = new THREE.Mesh(new THREE.BoxGeometry(0.06, h, roomD), trimMat);
+  c.position.set(ROOM.xMin + 0.03, y, roomCz);
+  const d = c.clone();
+  d.position.x = ROOM.xMax - 0.03;
+  scene.add(a, b, c, d);
 }
+trims(0.09, 0.18);
+trims(ROOM.height - 0.07, 0.14);
+
+/* ---- Die Tür (führt ins alte Zimmer) ---- */
+const doorCanvas = document.createElement('canvas');
+doorCanvas.width = 256; doorCanvas.height = 512;
+(() => {
+  const g = doorCanvas.getContext('2d');
+  g.fillStyle = '#e9e2d0'; g.fillRect(0, 0, 256, 512);
+  g.fillStyle = '#7a4b26'; g.fillRect(14, 14, 228, 498);
+  g.strokeStyle = '#5c3619'; g.lineWidth = 6;
+  g.strokeRect(40, 40, 176, 190); g.strokeRect(40, 260, 176, 220);
+  g.fillStyle = '#d8b25a';
+  g.beginPath(); g.arc(205, 280, 11, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#fff'; g.fillRect(70, 110, 116, 46);
+  g.strokeStyle = '#000'; g.lineWidth = 3; g.strokeRect(70, 110, 116, 46);
+  g.fillStyle = '#000'; g.font = 'bold 20px "Courier New", monospace'; g.textAlign = 'center';
+  g.fillText('ALTES', 128, 130); g.fillText('ZIMMER', 128, 150);
+})();
+const door = new THREE.Mesh(
+  new THREE.PlaneGeometry(1.7, 3.4),
+  dimmable(new THREE.MeshBasicMaterial({ map: canvasTex(doorCanvas) }))
+);
+door.rotation.y = Math.PI;
+door.position.set(-4.5, 1.7, ROOM.zFront - 0.04);
+scene.add(door);
 
 /* ============================================================
    DAS REGAL UND ALLES DARAUF (Positionen wie im alten Zimmer)
@@ -266,8 +266,9 @@ for (const side of [-1, 1]) {
 const REGAL_W = 4.2;
 const K = REGAL_W / 600;           // alte Pixel -> Meter
 const REGAL_Z = ROOM.zBack + 0.35;
+const REGAL_DROP = BOTTOM_PAD.regal * REGAL_W;   // Regal + alles darauf ein Stück runter
 const regal = cutout('regal', REGAL_W);
-regal.position.set(0, 0, REGAL_Z);
+regal.position.set(0, -REGAL_DROP, REGAL_Z);
 blobShadow(REGAL_W * 0.9, 0.8).position.set(0, 0.012, REGAL_Z + 0.15);
 
 // left/top wie im alten CSS: relativ zur Regalmitte (fromCenter) oder zur Ecke
@@ -276,7 +277,7 @@ function onRegal(name, w, left, top, fromCenter = true, dz = 0.06, opts) {
   const h = w * ih / iw;
   const o = fromCenter ? 300 : 0;
   const m = cutout(name, w * K, opts);
-  m.position.set((o + left + w / 2 - 300) * K, (600 - (o + top + h)) * K, REGAL_Z + dz);
+  m.position.set((o + left + w / 2 - 300) * K, (600 - (o + top + h)) * K - REGAL_DROP, REGAL_Z + dz);
   return m;
 }
 
@@ -302,9 +303,9 @@ items.poster.rotation.z = -0.04;
 items.frame = cutout('wanderer', 0.85);
 items.frame.position.set(-3.4, 2.4, ROOM.zBack + 0.03);
 
-// Spiegel (führt zu deinen Posts) – wird gezeichnet, sobald dein Gesicht geladen ist
+// Spiegel mit deinem Gesicht (führt zu deinen Posts)
 const mirrorCanvas = document.createElement('canvas');
-mirrorCanvas.width = 200; mirrorCanvas.height = 280;
+mirrorCanvas.width = 300; mirrorCanvas.height = 420;
 const mirrorTex = canvasTex(mirrorCanvas);
 items.mirror = new THREE.Mesh(
   new THREE.PlaneGeometry(1.1, 1.54).translate(0, 0.77, 0),
@@ -314,35 +315,82 @@ items.mirror.userData = { cutout: true };
 items.mirror.position.set(-5.7, 1.9, ROOM.zBack + 0.03);
 scene.add(items.mirror);
 
+function drawMirror(face) {
+  const g = mirrorCanvas.getContext('2d');
+  const W = 300, H = 420, cx = W / 2, cy = H / 2;
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = '#6b4220';
+  g.beginPath(); g.ellipse(cx, cy, 146, 206, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#c99a4a';
+  g.beginPath(); g.ellipse(cx, cy, 132, 192, 0, 0, Math.PI * 2); g.fill();
+  g.save();
+  g.beginPath(); g.ellipse(cx, cy, 118, 178, 0, 0, Math.PI * 2); g.clip();
+  const grd = g.createLinearGradient(0, 0, W, H);
+  grd.addColorStop(0, '#e6f4fb'); grd.addColorStop(1, '#9dbccd');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, W, H);
+  if (face) {
+    // dein Gesicht, gespiegelt wie in einem echten Spiegel
+    const s = 230;
+    g.translate(cx, cy);
+    g.scale(-1, 1);
+    g.drawImage(face, -s / 2, -s / 2 - 10, s, s);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  // Glanz auf dem Glas
+  g.globalAlpha = 0.28;
+  g.fillStyle = '#fff';
+  g.beginPath(); g.moveTo(52, 120); g.lineTo(120, 40); g.lineTo(150, 40); g.lineTo(70, 160); g.fill();
+  g.restore();
+  mirrorTex.needsUpdate = true;
+}
+drawMirror(null);
+const faceImg = new Image();
+faceImg.onload = () => drawMirror(faceImg);
+faceImg.src = 'images/me.webp';
+
 // Pteranodon hängt an einem Faden von der Decke
+const pteraGroup = new THREE.Group();
+pteraGroup.position.set(-1.6, 4.6, -2.2);
+scene.add(pteraGroup);
 items.ptera = cutout('pteranodon', 2.6);
-items.ptera.position.set(-1.6, 4.6, -2.2);
+pteraGroup.add(items.ptera);
 const thread = new THREE.Line(
-  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-1.6, ROOM.height + 2, -2.2), new THREE.Vector3(-1.6, 5.9, -2.2)]),
+  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-1.6, ROOM.height, -2.2), new THREE.Vector3(-1.6, 5.9, -2.2)]),
   new THREE.LineBasicMaterial({ color: 0xdddddd })
 );
 scene.add(thread);
+billboards.push(pteraGroup);
 
-// Auf dem Boden
-items.table = cutout('table', 1.6);
-items.table.position.set(-4.9, 0, -1.3);
-blobShadow(1.6, 0.7).position.set(-4.9, 0.012, -1.25);
+// Sachen auf dem Boden – stehen in Gruppen, die sich zu dir drehen
+function floorGroup(x, z, shadowW) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  scene.add(g);
+  billboards.push(g);
+  if (shadowW) blobShadow(shadowW, shadowW * 0.45).position.set(x, 0.012, z);
+  return g;
+}
+
+const tableGroup = floorGroup(-4.9, -1.3, 1.6);
+items.table = cutout('table', 1.6, { ground: true });
 items.frog = cutout('frosch', 0.75, { glow: true });
-items.frog.position.set(-5.15, 1.22, -1.22);
+items.frog.position.set(-0.25, 1.22, 0.08);
 items.phones = cutout('kopfhoerer', 0.8);
-items.phones.position.set(-4.55, 1.24, -1.2);
+items.phones.position.set(0.35, 1.24, 0.1);
+tableGroup.add(items.table, items.frog, items.phones);
 
-items.sessel = cutout('sessel', 2.0);
-items.sessel.position.set(5.4, 0, -2.7);
-blobShadow(1.8, 0.8).position.set(5.4, 0.012, -2.6);
+const sesselGroup = floorGroup(5.4, -2.7, 1.8);
+items.sessel = cutout('sessel', 2.0, { ground: true });
+sesselGroup.add(items.sessel);
 
-items.yoshi = cutout('yoshi', 1.05);
-items.yoshi.position.set(2.7, 0, -2.4);
-blobShadow(1.0, 0.5).position.set(2.7, 0.012, -2.35);
+const yoshiGroup = floorGroup(2.7, -2.4, 1.0);
+items.yoshi = cutout('yoshi', 1.05, { ground: true });
+yoshiGroup.add(items.yoshi);
 
+const kirbyGroup = floorGroup(3.8, 1.6, 0.9);
 items.kirby = cutout('kirby', 1.0);
-items.kirby.position.set(3.8, 0, 1.6);
-blobShadow(0.9, 0.45).position.set(3.8, 0.012, 1.65);
+kirbyGroup.add(items.kirby);
 
 /* ---- Röhrenfernseher (echtes 3D-Objekt) ---- */
 const tvGroup = new THREE.Group();
@@ -363,17 +411,16 @@ const knob1 = new THREE.Mesh(new THREE.CircleGeometry(0.06, 16), caseDark);
 knob1.position.set(0.45, 1.35, 0.48);
 const knob2 = knob1.clone();
 knob2.position.y = 1.15;
-const antMat = new THREE.LineBasicMaterial({ color: 0x222222 });
 const antenna = new THREE.LineSegments(
   new THREE.BufferGeometry().setFromPoints([
     new THREE.Vector3(0, 1.65, 0), new THREE.Vector3(-0.45, 2.35, 0),
     new THREE.Vector3(0, 1.65, 0), new THREE.Vector3(0.4, 2.4, 0)
   ]),
-  antMat
+  new THREE.LineBasicMaterial({ color: 0x222222 })
 );
 tvGroup.add(stand, tvBox, screen, knob1, knob2, antenna);
 tvGroup.position.set(-6.5, 0, 0.6);
-tvGroup.rotation.y = 0.55;
+tvGroup.rotation.y = 0.9;
 scene.add(tvGroup);
 blobShadow(1.6, 1.2).position.set(-6.5, 0.012, 0.65);
 
@@ -406,122 +453,23 @@ lampGlow.visible = false;
 scene.add(lampGlow);
 
 /* ============================================================
-   DEINE PIXEL-FIGUR
+   DU (Ego-Perspektive)
    ============================================================ */
-const PX = 8;                  // Größe eines Körper-Pixels
-const FIG_W = 128, FIG_H = 96 + 16 * PX;
-
-function drawFigure(frame, faceImg) {
-  const c = document.createElement('canvas');
-  c.width = FIG_W; c.height = FIG_H;
-  const g = c.getContext('2d');
-  g.imageSmoothingEnabled = false;
-  const px = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x * PX, 96 + y * PX, w * PX, h * PX); };
-
-  const HOOD = '#2b2b33', HOOD2 = '#3e3e4a', SKIN = '#f0c08a', JEANS = '#3b5ea8', JEANS2 = '#2f4c8a', SHOE = '#f4f4f4', LINE = '#111';
-  const arm = frame === 0 ? 0 : (frame === 1 ? 1 : -1);
-
-  // Umriss-Effekt: alles einmal dunkel und versetzt zeichnen
-  const body = (o) => {
-    px(7, 0, 2, 1, o || SKIN);
-    px(4, 1, 8, 8, o || HOOD);
-    if (!o) { px(4, 1, 8, 1, HOOD2); px(6, 2, 1, 2, '#ddd'); px(9, 2, 1, 2, '#ddd'); px(5, 6, 6, 2, HOOD2); }
-    px(2, 2 + (arm > 0 ? 1 : 0), 2, 6, o || HOOD);
-    px(12, 2 + (arm < 0 ? 1 : 0), 2, 6, o || HOOD);
-    px(2, 8 + (arm > 0 ? 1 : 0), 2, 1, o || SKIN);
-    px(12, 8 + (arm < 0 ? 1 : 0), 2, 1, o || SKIN);
-    if (frame === 0) {
-      px(5, 9, 3, 6, o || JEANS); px(8, 9, 3, 6, o || JEANS2);
-      px(4, 15, 4, 1, o || SHOE); px(8, 15, 4, 1, o || SHOE);
-    } else if (frame === 1) {
-      px(4, 9, 3, 6, o || JEANS); px(9, 9, 3, 5, o || JEANS2);
-      px(3, 15, 4, 1, o || SHOE); px(9, 14, 4, 1, o || SHOE);
-    } else {
-      px(5, 9, 3, 5, o || JEANS); px(9, 9, 3, 6, o || JEANS2);
-      px(4, 14, 4, 1, o || SHOE); px(9, 15, 4, 1, o || SHOE);
-    }
-  };
-  g.save();
-  for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) { g.translate(dx, dy); body(LINE); g.translate(-dx, -dy); }
-  g.restore();
-  body();
-
-  // Kopf: dein Gesicht, verpixelt, in einem Pixel-Kreis
-  if (faceImg) {
-    const N = 24;
-    const small = document.createElement('canvas');
-    small.width = small.height = N;
-    const sg = small.getContext('2d');
-    sg.drawImage(faceImg, 0, 0, N, N);
-    const d = sg.getImageData(0, 0, N, N);
-    for (let y = 0; y < N; y++) {
-      for (let x = 0; x < N; x++) {
-        const r = Math.hypot(x + 0.5 - N / 2, y + 0.5 - N / 2);
-        const i = (y * N + x) * 4;
-        if (r > N / 2) d.data[i + 3] = 0;
-        else if (r > N / 2 - 1.1) { d.data[i] = d.data[i + 1] = d.data[i + 2] = 17; d.data[i + 3] = 255; }
-      }
-    }
-    sg.putImageData(d, 0, 0);
-    g.drawImage(small, 16, 2, 96, 96);
-  }
-  return c;
-}
-
-const figGeo = new THREE.PlaneGeometry(1.15, 1.15 * FIG_H / FIG_W);
-figGeo.translate(0, 1.15 * FIG_H / FIG_W / 2, 0);
-const figTex = [0, 1, 2].map(f => canvasTex(drawFigure(f, null), true));
-const playerMat = dimmable(new THREE.MeshBasicMaterial({ map: figTex[0], alphaTest: 0.5, side: THREE.DoubleSide }));
-const playerMesh = new THREE.Mesh(figGeo, playerMat);
-scene.add(playerMesh);
-const playerShadow = blobShadow(0.9, 0.4);
-
-const faceImg = new Image();
-faceImg.onload = () => {
-  [0, 1, 2].forEach(f => { figTex[f].image = drawFigure(f, faceImg); figTex[f].needsUpdate = true; });
-  drawMirror();
-};
-faceImg.src = 'images/me.webp';
-
-function drawMirror() {
-  const g = mirrorCanvas.getContext('2d');
-  const W = 200, H = 280;
-  g.clearRect(0, 0, W, H);
-  g.fillStyle = '#6b4220';
-  g.beginPath(); g.ellipse(W / 2, H / 2, 96, 136, 0, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#c99a4a';
-  g.beginPath(); g.ellipse(W / 2, H / 2, 86, 126, 0, 0, Math.PI * 2); g.fill();
-  const grd = g.createLinearGradient(0, 0, W, H);
-  grd.addColorStop(0, '#dff3ff'); grd.addColorStop(1, '#8fb4c9');
-  g.fillStyle = grd;
-  g.beginPath(); g.ellipse(W / 2, H / 2, 76, 116, 0, 0, Math.PI * 2); g.fill();
-  g.save();
-  g.beginPath(); g.ellipse(W / 2, H / 2, 76, 116, 0, 0, Math.PI * 2); g.clip();
-  g.globalAlpha = 0.85;
-  g.imageSmoothingEnabled = false;
-  g.drawImage(drawFigure(0, faceImg), 36, 52, 128, 128 * FIG_H / FIG_W);
-  g.globalAlpha = 0.35;
-  g.fillStyle = '#fff';
-  g.beginPath(); g.moveTo(40, 60); g.lineTo(80, 30); g.lineTo(100, 30); g.lineTo(50, 90); g.fill();
-  g.restore();
-  mirrorTex.needsUpdate = true;
-}
-
 const player = {
-  x: 0, z: 2.2, facing: 1, moving: false, t: 0,
-  target: null, pending: null
+  x: 0, z: 3.4, yaw: 0, pitch: -0.12,
+  target: null, pending: null, lookAt: null, t: 0
 };
 
 /* ============================================================
    GOOSE
    ============================================================ */
-const SEAT = { x: 5.35, y: 0.62, z: -2.5 };
-const gooseMesh = cutout('goose', 1.0);
+const gooseMesh = cutout('goose', 1.0, { ground: true });
 const gooseShadow = blobShadow(0.9, 0.35);
 const goose = {
-  x: SEAT.x, z: SEAT.z, y: SEAT.y, facing: 1,
+  x: 5.4, z: -2.5, y: 0.62, facing: 1,
   state: 'sleep', timer: 8 + Math.random() * 6, target: null, walks: 0, t: 0
 };
+const SEAT_Y = 0.62;
 
 function textSprite(text, color, size = 64) {
   const c = document.createElement('canvas');
@@ -605,7 +553,7 @@ function noiseBuffer(sec) {
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   return buf;
 }
-// Schnurren: tiefes Rauschen, das 25-mal pro Sekunde pulsiert
+// Schnurren: tiefes Rauschen, das 24-mal pro Sekunde pulsiert
 function purr() {
   if (muted) return;
   const ctx = ac();
@@ -646,7 +594,6 @@ function staticNoise(sec) {
 let night = false;
 function setNight(on) {
   night = on;
-  scene.background.copy(on ? BG_NIGHT : BG_DAY);
   // Farben sind intern „linear“: 0.07 entspricht etwa 30 % Helligkeit
   for (const m of dimmables) m.color.copy(m.userData.base).multiplyScalar(on && !m.userData.glow ? 0.07 : 1);
   lampGlow.visible = on;
@@ -657,6 +604,7 @@ function setNight(on) {
    BENUTZBARE SACHEN
    ============================================================ */
 const interactables = [];
+const tmpV = new THREE.Vector3();
 function register(meshes, label, spot, act) {
   const list = Array.isArray(meshes) ? meshes : [meshes];
   const entry = { meshes: list, label, spot: new THREE.Vector2(spot[0], spot[1]), act };
@@ -664,7 +612,7 @@ function register(meshes, label, spot, act) {
   interactables.push(entry);
   return entry;
 }
-const regalSpot = (mesh) => [mesh.position.x, REGAL_Z + 0.95];
+const regalSpot = (mesh) => [mesh.position.x, REGAL_Z + 1.9];
 
 register([items.music], 'Musikarchiv', regalSpot(items.music), () => go('MUSIC.html'));
 register([items.games], 'Games (kommt bald)', regalSpot(items.games), () => toast('Die Games-Seite kommt bald 🎮'));
@@ -673,22 +621,30 @@ register([items.book, items.bookRow], 'Gästebuch', regalSpot(items.bookRow), op
 register([items.smiski], 'Smiski', regalSpot(items.smiski), () => playSound('pikmin'));
 register([items.gamecube], 'Gamecube (Fernseher)', regalSpot(items.gamecube), () => openTV(1));
 register([items.lamp], 'Licht an / aus', regalSpot(items.lamp), () => setNight(!night));
-register([items.poster], 'Meine Filme (Letterboxd)', [4.2, -3.4], () => goExternal('https://letterboxd.com/janerbes/'));
-register([items.frame], 'Drawbox – mal was', [-3.4, -3.4], () => go('drawbox.html'));
-register([items.mirror], 'Meine Posts', [-5.7, -3.4], () => go('me.html'));
-register([items.phones], 'Song des Monats', [-4.6, -0.2], () => openTV(2));
-register([items.yoshi], 'Yoshi', [2.7, -1.5], () => playSound('yoshi'));
-register([items.kirby], 'Kirby', [3.0, 1.8], () => playSound('kirby'));
-register([tvBox, screen, stand], 'Fernseher', [-5.4, 1.4], () => openTV(1));
+register([items.poster], 'Meine Filme (Letterboxd)', [4.2, -2.4], () => goExternal('https://letterboxd.com/janerbes/'));
+register([items.frame], 'Drawbox – mal was', [-3.4, -2.4], () => go('drawbox.html'));
+register([items.mirror], 'Meine Posts', [-5.7, -2.4], () => go('me.html'));
+register([items.phones], 'Song des Monats', [-4.0, 0.4], () => openTV(2));
+register([items.yoshi], 'Yoshi', [2.7, -0.8], () => playSound('yoshi'));
+register([items.kirby], 'Kirby', [3.3, 3.2], () => playSound('kirby'));
+register([tvBox, screen, stand], 'Fernseher', [-5.0, 2.0], () => openTV(1));
+register([door], 'Ins alte Zimmer', [-4.5, 3.6], () => go('index.html'));
 const gooseEntry = register([gooseMesh], 'Goose streicheln', [0, 0], petGoose);
+
+// Wo genau steht das Ding? (für „liegt vor mir“-Prüfung)
+function entryPos(entry, out) {
+  entry.meshes[0].getWorldPosition(out);
+  out.y += (entry.meshes[0].userData.h || 0.8) / 2;
+  return out;
+}
 
 // Hindernisse auf dem Boden (x, z, Radius)
 const obstacles = [
-  { x: -4.9, z: -1.3, r: 0.75 },
-  { x: 5.4, z: -2.7, r: 0.95 },
-  { x: 2.7, z: -2.4, r: 0.45 },
-  { x: 3.8, z: 1.6, r: 0.45 },
-  { x: -6.5, z: 0.6, r: 0.85 }
+  { x: -4.9, z: -1.3, r: 0.8 },
+  { x: 5.4, z: -2.7, r: 1.0 },
+  { x: 2.7, z: -2.4, r: 0.5 },
+  { x: 3.8, z: 1.6, r: 0.5 },
+  { x: -6.5, z: 0.6, r: 0.9 }
 ];
 function collide(o, radius) {
   o.x = THREE.MathUtils.clamp(o.x, WALK.xMin, WALK.xMax);
@@ -755,16 +711,17 @@ let usedControls = false;
 function hideHelp() {
   if (usedControls) return;
   usedControls = true;
-  setTimeout(() => document.getElementById('help').classList.add('gone'), 2500);
+  setTimeout(() => document.getElementById('help').classList.add('gone'), 3500);
 }
 
 window.addEventListener('keydown', (e) => {
   if (tv.open) { tvKey(e); return; }
   if (e.key === 'Escape') { document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open')); return; }
   if (overlayOpen()) return;
-  keys[e.key.toLowerCase()] = true;
-  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(e.key.toLowerCase())) e.preventDefault();
-  if ((e.key === 'e' || e.key === 'E' || e.key === 'Enter') && nearby) nearby.act();
+  const k = e.key.toLowerCase();
+  keys[k] = true;
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+  if ((k === 'e' || k === 'enter') && nearby) nearby.act();
   konami(e.key);
 });
 window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
@@ -799,19 +756,40 @@ function pick(clientX, clientY) {
   raycaster.setFromCamera(ndc, camera);
   if (!pickables.length) {
     interactables.forEach(i => pickables.push(...i.meshes));
-    pickables.push(floorPlane);
+    pickables.push(floor, rug);
   }
   const hits = raycaster.intersectObjects(pickables, false);
   for (const h of hits) {
     const inter = h.object.userData.inter;
-    if (inter && solidAt(h.object, h.uv)) return { inter };
-    if (h.object === floorPlane) return { floor: h.point };
+    if (inter && solidAt(h.object, h.uv)) return { inter, dist: h.distance };
+    if (h.object === floor || h.object === rug) return { floor: h.point };
   }
   return {};
 }
 
+// Umschauen durch Ziehen, Klick/Tipp = laufen oder benutzen
 const tip = document.getElementById('tip');
+let drag = null;
+canvas.addEventListener('pointerdown', (e) => {
+  if (overlayOpen()) return;
+  drag = { x: e.clientX, y: e.clientY, moved: 0, id: e.pointerId };
+  canvas.setPointerCapture(e.pointerId);
+});
 canvas.addEventListener('pointermove', (e) => {
+  if (drag && drag.id === e.pointerId) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag.x = e.clientX; drag.y = e.clientY;
+    drag.moved += Math.abs(dx) + Math.abs(dy);
+    if (drag.moved > 6) {
+      const sens = e.pointerType === 'mouse' ? 0.0042 : 0.0065;
+      player.yaw += dx * sens;
+      player.pitch = THREE.MathUtils.clamp(player.pitch + dy * sens, -1.2, 1.1);
+      player.lookAt = null;
+      tip.style.display = 'none';
+      hideHelp();
+    }
+    return;
+  }
   if (e.pointerType !== 'mouse') return;
   const p = pick(e.clientX, e.clientY);
   if (laserOn && p.floor) laserPoint = p.floor.clone();
@@ -822,38 +800,42 @@ canvas.addEventListener('pointermove', (e) => {
     tip.style.left = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8) + 'px';
     tip.style.top = (e.clientY + 18) + 'px';
   } else {
-    canvas.style.cursor = laserOn ? 'none' : 'default';
+    canvas.style.cursor = laserOn ? 'none' : 'grab';
     tip.style.display = 'none';
   }
 });
-canvas.addEventListener('pointerleave', () => { tip.style.display = 'none'; if (laserOn) laserPoint = null; });
-
-canvas.addEventListener('pointerdown', (e) => {
-  if (overlayOpen()) return;
-  const p = pick(e.clientX, e.clientY);
+canvas.addEventListener('pointerup', (e) => {
+  if (!drag || drag.id !== e.pointerId) return;
+  const wasClick = drag.moved <= 6;
+  drag = null;
+  if (!wasClick || overlayOpen()) return;
   hideHelp();
+  const p = pick(e.clientX, e.clientY);
   if (laserOn) {
     if (p.floor) laserPoint = p.floor.clone();
     return;
   }
   if (p.inter) {
-    if (p.inter === gooseEntry) { petGoose(); return; }
-    walkTo(p.inter.spot.x, p.inter.spot.y, p.inter);
+    if (p.inter === gooseEntry) {
+      if (Math.hypot(goose.x - player.x, goose.z - player.z) < 4) petGoose();
+      else walkTo(goose.x, goose.z + 1.2, gooseEntry);
+      return;
+    }
+    const near = Math.hypot(p.inter.spot.x - player.x, p.inter.spot.y - player.z) < 0.6 || p.dist < 3.2;
+    if (near) p.inter.act();
+    else walkTo(p.inter.spot.x, p.inter.spot.y, p.inter);
   } else if (p.floor) {
     walkTo(p.floor.x, p.floor.z, null);
   }
 });
-canvas.addEventListener('pointermove', (e) => {
-  if (e.pointerType !== 'mouse' && laserOn && e.buttons) {
-    const p = pick(e.clientX, e.clientY);
-    if (p.floor) laserPoint = p.floor.clone();
-  }
-});
+canvas.addEventListener('pointercancel', () => { drag = null; });
+canvas.addEventListener('pointerleave', () => { tip.style.display = 'none'; if (laserOn && !drag) laserPoint = null; });
 
 function walkTo(x, z, inter) {
   player.target = new THREE.Vector2(x, z);
   player.pending = inter;
   player.stuck = 0;
+  player.lookAt = null;
 }
 
 document.getElementById('prompt').addEventListener('click', () => { if (nearby) nearby.act(); });
@@ -863,7 +845,7 @@ laserBtn.addEventListener('click', () => {
   laserOn = !laserOn;
   laserBtn.classList.toggle('on', laserOn);
   laserBtn.textContent = laserOn ? '● Laser an' : '● Laserpointer';
-  if (!laserOn) { laserPoint = null; canvas.style.cursor = 'default'; }
+  if (!laserOn) { laserPoint = null; canvas.style.cursor = 'grab'; }
   else toast('Zeig mit dem Laser auf den Boden – Goose wird verrückt 😼');
 });
 
@@ -1038,61 +1020,83 @@ function renderMoon(el) {
    SPIELSCHLEIFE
    ============================================================ */
 const clock = new THREE.Clock();
-const camPos = new THREE.Vector3(0, 5, 14);
-const camLook = new THREE.Vector3(0, 1.6, 0);
-const wantPos = new THREE.Vector3();
-const wantLook = new THREE.Vector3();
 let nearby = null;
 const promptEl = document.getElementById('prompt');
 const isTouch = window.matchMedia('(hover: none)').matches;
 let frame = 0;
 
-function updatePlayer(dt) {
-  let dx = 0, dz = 0;
-  if (keys['arrowleft'] || keys['a']) dx -= 1;
-  if (keys['arrowright'] || keys['d']) dx += 1;
-  if (keys['arrowup'] || keys['w']) dz -= 1;
-  if (keys['arrowdown'] || keys['s']) dz += 1;
+// kürzester Drehwinkel von a nach b
+function angleTo(a, b) {
+  let d = (b - a) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return d;
+}
+// Blickrichtung (yaw) zu einem Punkt: yaw 0 = nach hinten zur Regalwand (-z)
+const yawTowards = (x, z) => Math.atan2(-(x - player.x), -(z - player.z));
 
-  if (dx || dz) {
+function updatePlayer(dt) {
+  // Drehen mit ← →
+  const turn = (keys['arrowleft'] ? 1 : 0) - (keys['arrowright'] ? 1 : 0);
+  if (turn) { player.yaw += turn * 2.2 * dt; player.lookAt = null; }
+
+  // Laufen mit W/A/S/D bzw. ↑ ↓
+  const fwd = ((keys['w'] || keys['arrowup']) ? 1 : 0) - ((keys['s'] || keys['arrowdown']) ? 1 : 0);
+  const side = (keys['d'] ? 1 : 0) - (keys['a'] ? 1 : 0);
+  let mx = 0, mz = 0;
+  const sin = Math.sin(player.yaw), cos = Math.cos(player.yaw);
+  if (fwd || side) {
+    mx = -sin * fwd + cos * side;
+    mz = -cos * fwd - sin * side;
     player.target = null;
     player.pending = null;
+    player.lookAt = null;
     hideHelp();
   } else if (player.target) {
     const tx = player.target.x - player.x, tz = player.target.y - player.z;
     const d = Math.hypot(tx, tz);
-    if (d < 0.12) {
-      player.target = null;
-      if (player.pending) { const p = player.pending; player.pending = null; p.act(); }
-    } else { dx = tx / d; dz = tz / d; }
+    // beim Laufen in Laufrichtung drehen
+    player.yaw += angleTo(player.yaw, yawTowards(player.target.x, player.target.y)) * Math.min(1, dt * 5);
+    if (d < 0.15) arrive();
+    else { mx = tx / d; mz = tz / d; }
   }
 
-  const len = Math.hypot(dx, dz);
-  player.moving = len > 0;
-  if (player.moving) {
-    const speed = 3.4;
+  const len = Math.hypot(mx, mz);
+  if (len > 0) {
+    const speed = 3.6;
     const bx = player.x, bz = player.z;
-    player.x += dx / len * speed * dt;
-    player.z += dz / len * speed * dt;
-    collide(player, 0.35);
-    if (Math.abs(dx) > 0.1) player.facing = dx > 0 ? 1 : -1;
-    // Hängt fest? Dann aufgeben bzw. trotzdem benutzen
+    player.x += mx / len * speed * dt;
+    player.z += mz / len * speed * dt;
+    collide(player, 0.45);
+    player.t += dt;
     if (player.target && Math.hypot(player.x - bx, player.z - bz) < speed * dt * 0.2) {
       player.stuck = (player.stuck || 0) + dt;
-      if (player.stuck > 0.4) {
-        player.target = null;
-        if (player.pending) { const p = player.pending; player.pending = null; p.act(); }
-      }
+      if (player.stuck > 0.35) arrive();
     }
-    player.t += dt;
   }
 
-  const step = player.moving ? (Math.floor(player.t * 8) % 2) + 1 : 0;
-  if (playerMat.map !== figTex[step]) { playerMat.map = figTex[step]; playerMat.needsUpdate = true; }
-  const bob = player.moving ? Math.abs(Math.sin(player.t * 12)) * 0.06 : 0;
-  playerMesh.position.set(player.x, bob, player.z);
-  playerMesh.scale.x = player.facing;
-  playerShadow.position.set(player.x, 0.013, player.z + 0.05);
+  // Nach dem Ankommen sanft zum Ding hinschauen
+  if (player.lookAt) {
+    const la = player.lookAt;
+    player.yaw += angleTo(player.yaw, yawTowards(la.x, la.z)) * Math.min(1, dt * 6);
+    const dist = Math.hypot(la.x - player.x, la.z - player.z);
+    const wantPitch = Math.atan2(la.y - EYE, Math.max(dist, 0.5));
+    player.pitch += (wantPitch - player.pitch) * Math.min(1, dt * 6);
+  }
+
+  const bob = len > 0 ? Math.sin(player.t * 9) * 0.035 : 0;
+  camera.position.set(player.x, EYE + bob, player.z);
+  camera.rotation.set(player.pitch, player.yaw, 0);
+}
+
+function arrive() {
+  player.target = null;
+  const p = player.pending;
+  player.pending = null;
+  if (p) {
+    player.lookAt = entryPos(p, new THREE.Vector3()).clone();
+    setTimeout(() => p.act(), 250);
+  }
 }
 
 function updateGoose(dt) {
@@ -1101,12 +1105,17 @@ function updateGoose(dt) {
   if (chasing && goose.state !== 'chase') { goose.state = 'chase'; goose.y = 0; }
   if (!chasing && goose.state === 'chase') { goose.state = 'idle'; goose.timer = 2; }
 
+  // Sitzplatz: etwas vor dem Sessel, in deine Richtung
+  const sp = sesselGroup.position;
+  const toCam = Math.atan2(player.x - sp.x, player.z - sp.z);
+  const seatX = sp.x + Math.sin(toCam) * 0.25, seatZ = sp.z + Math.cos(toCam) * 0.25;
+
   let speed = 0;
   switch (goose.state) {
     case 'sleep':
-      goose.x = SEAT.x; goose.z = SEAT.z; goose.y = SEAT.y;
+      goose.x = seatX; goose.z = seatZ; goose.y = SEAT_Y;
       goose.timer -= dt;
-      if (goose.timer < 0) { goose.state = 'idle'; goose.timer = 1; goose.y = 0; goose.z = SEAT.z + 0.9; }
+      if (goose.timer < 0) { goose.state = 'idle'; goose.timer = 1; goose.y = 0; goose.x = sp.x - 0.6; goose.z = sp.z + 1.0; }
       break;
     case 'idle':
       goose.timer -= dt;
@@ -1115,7 +1124,7 @@ function updateGoose(dt) {
         goose.walks++;
         if (goose.walks > 4 && Math.random() < 0.4) {
           goose.state = 'toSeat';
-          goose.target = new THREE.Vector2(SEAT.x - 0.1, SEAT.z + 0.8);
+          goose.target = new THREE.Vector2(sp.x - 0.2, sp.z + 1.0);
         } else {
           goose.state = 'walk';
           goose.target = new THREE.Vector2(
@@ -1136,11 +1145,14 @@ function updateGoose(dt) {
         if (goose.state === 'walk') { goose.state = 'idle'; goose.timer = 1.5 + Math.random() * 3; }
         else if (goose.state === 'toSeat') { goose.state = 'sleep'; goose.timer = 15 + Math.random() * 15; goose.walks = 0; }
         else if (Math.random() < 0.02) floatUp('!', '#ff0', goose.x, 1, goose.z);
+        speed = 0;
       } else {
-        const sp = Math.min(speed * dt, d);
-        goose.x += tx / d * sp;
-        goose.z += tz / d * sp;
-        if (Math.abs(tx) > 0.05) goose.facing = tx > 0 ? -1 : 1;
+        const s = Math.min(speed * dt, d);
+        goose.x += tx / d * s;
+        goose.z += tz / d * s;
+        // Blickrichtung von dir aus gesehen: läuft sie nach rechts oder links?
+        const right = (tx * Math.cos(player.yaw) - tz * Math.sin(player.yaw));
+        if (Math.abs(right) > 0.02) goose.facing = right > 0 ? -1 : 1;
         if (goose.state !== 'chase') collide(goose, 0.3);
         else { goose.x = THREE.MathUtils.clamp(goose.x, WALK.xMin, WALK.xMax); goose.z = THREE.MathUtils.clamp(goose.z, WALK.zMin, WALK.zMax); }
       }
@@ -1151,51 +1163,49 @@ function updateGoose(dt) {
   const moving = speed > 0;
   const hop = moving ? Math.abs(Math.sin(goose.t * (goose.state === 'chase' ? 22 : 11))) * 0.12 : 0;
   gooseMesh.position.set(goose.x, goose.y + hop, goose.z);
+  gooseMesh.rotation.y = Math.atan2(player.x - goose.x, player.z - goose.z);
   gooseMesh.scale.x = goose.facing;
   gooseMesh.rotation.z = moving ? Math.sin(goose.t * 11) * 0.06 : 0;
   gooseShadow.position.set(goose.x, goose.state === 'sleep' ? -1 : 0.013, goose.z + 0.05);
 
   zzz.visible = goose.state === 'sleep';
-  if (zzz.visible) zzz.position.set(goose.x + 0.3, goose.y + 1.05 + Math.sin(goose.t * 2) * 0.08, goose.z + 0.05);
+  if (zzz.visible) zzz.position.set(goose.x, goose.y + 1.05 + Math.sin(goose.t * 2) * 0.08, goose.z);
 
-  gooseEntry.spot.set(goose.x, goose.z + 0.6);
+  gooseEntry.spot.set(goose.x, goose.z + 1.2);
 }
 
+// Welches Ding liegt nah vor dir?
+const fwdV = new THREE.Vector3();
 function updateNearby() {
-  let best = null, bestD = 1.25;
+  camera.getWorldDirection(fwdV);
+  const fx = fwdV.x, fz = fwdV.z, fl = Math.hypot(fx, fz) || 1;
+  let best = null, bestScore = Infinity;
   for (const i of interactables) {
-    if (i === gooseEntry) continue;
-    const d = Math.hypot(i.spot.x - player.x, i.spot.y - player.z);
-    if (d < bestD) { bestD = d; best = i; }
+    entryPos(i, tmpV);
+    const dx = tmpV.x - player.x, dz = tmpV.z - player.z;
+    const d = Math.hypot(dx, dz);
+    if (d > 3.4) continue;
+    const cos = (dx * fx + dz * fz) / (d * fl || 1);
+    if (cos < 0.72) continue;                 // muss ungefähr vor dir liegen
+    const score = d * (2 - cos);
+    if (score < bestScore) { bestScore = score; best = i; }
   }
-  const dg = Math.hypot(goose.x - player.x, goose.z - player.z);
-  if (dg < 1.3 && dg < bestD + 0.3) best = gooseEntry;
   if (best !== nearby) {
     nearby = best;
     if (best) {
-      promptEl.innerHTML = (isTouch ? '' : '<kbd>E</kbd>') + best.label;
+      promptEl.innerHTML = (isTouch ? '👆 ' : '<kbd>E</kbd>') + best.label;
       promptEl.hidden = false;
     } else promptEl.hidden = true;
   }
 }
 
-function updateCamera(dt) {
-  const portrait = isPortrait();
-  const follow = portrait ? 0.95 : 0.6;
-  const cx = THREE.MathUtils.clamp(player.x * follow, portrait ? -6 : -4.2, portrait ? 6 : 4.2);
-  wantPos.set(cx, portrait ? 4.4 : 4.6, player.z * 0.5 + (portrait ? 8.4 : 8.6));
-  wantLook.set(cx, portrait ? 2.5 : 1.9, player.z * 0.5 - (portrait ? 2.6 : 2.2));
-  const k = 1 - Math.exp(-dt * 3.5);
-  camPos.lerp(wantPos, k);
-  camLook.lerp(wantLook, k);
-  camera.position.copy(camPos);
-  camera.lookAt(camLook);
-}
-
 function updateWorld(dt, time) {
+  // Freistehende Sachen drehen sich zu dir (wie Pappaufsteller)
+  for (const b of billboards) b.rotation.y = Math.atan2(player.x - b.position.x, player.z - b.position.z);
+
   // Pteranodon schaukelt
   items.ptera.rotation.z = Math.sin(time * 0.9) * 0.08;
-  items.ptera.position.y = 4.6 + Math.sin(time * 1.3) * 0.05;
+  pteraGroup.position.y = 4.6 + Math.sin(time * 1.3) * 0.05;
 
   // Fernseher-Rauschen
   if (frame % 3 === 0) { drawStatic(staticCtx, 64, 48); staticTex.needsUpdate = true; }
@@ -1229,17 +1239,30 @@ function loop() {
   if (!tv.open) {
     updatePlayer(dt);
     updateGoose(dt);
-    updateNearby();
-    updateCamera(dt);
     updateWorld(dt, time);
+    updateNearby();
     renderer.render(scene, camera);
   }
   requestAnimationFrame(loop);
 }
 
 // Für die Fehlersuche in der Browser-Konsole
-window.__zimmer = { player, goose, tv, interactables, walkTo, openTV, setNight, laser: () => ({ laserOn, laserPoint }) };
+window.__zimmer = {
+  player, goose, tv, interactables, walkTo, openTV, setNight,
+  laser: () => ({ laserOn, laserPoint }),
+  nearby: () => nearby && nearby.label,
+  // spult das Spiel um n Schritte à 50 ms vor (zum Testen)
+  step(n) {
+    for (let i = 0; i < n; i++) {
+      updatePlayer(0.05); updateGoose(0.05); updateWorld(0.05, clock.elapsedTime + i * 0.05); updateNearby();
+    }
+    renderer.render(scene, camera);
+  }
+};
 
 try { if (localStorage.getItem('darkMode') === 'true') setNight(true); } catch (e) {}
-if (isTouch) document.getElementById('help').textContent = 'Tipp auf den Boden zum Laufen · Tipp Sachen an, um sie zu benutzen';
+document.getElementById('help').textContent = isTouch
+  ? 'Wisch zum Umschauen · Tipp auf den Boden zum Laufen · Tipp Sachen an, um sie zu benutzen'
+  : 'Umschauen: Maus ziehen oder ← → · Laufen: W A S D / ↑ ↓ oder auf den Boden klicken · Benutzen: E oder anklicken';
+canvas.style.cursor = 'grab';
 loop();
