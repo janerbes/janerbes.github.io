@@ -34,6 +34,16 @@
   <meta property="og:image:alt" content="Jans Zimmer: Regal, Kirby, Yoshi, Deadpool-Poster und eine Katze im Sessel">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.ico">
+  <script>
+    // Zuletzt im 3D-Zimmer gewesen? Dann direkt dorthin (auch beim Zurück-Pfeil).
+    (function () {
+      function check() {
+        try { if (localStorage.getItem('roomMode') === '3d') location.replace('zimmer.html'); } catch (e) {}
+      }
+      check();
+      window.addEventListener('pageshow', function (e) { if (e.persisted) check(); });
+    })();
+  </script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -388,6 +398,7 @@
 
     // Lichtschalter: ins 3D-Zimmer wechseln
     function flipTo3D() {
+      try { localStorage.setItem('roomMode', '3d'); } catch (e) {}
       document.querySelector('.lightswitch').classList.add('flipped');
       const click = new Audio('sounds/click.mp3');
       click.volume = 0.4;

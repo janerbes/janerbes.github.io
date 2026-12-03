@@ -29,7 +29,7 @@ const SIZES = {
 // Raumgröße
 const ROOM = { xMin: -8, xMax: 8, zBack: -4.6, zFront: 5, height: 6.5 };
 const WALK = { xMin: -7.4, xMax: 7.4, zMin: -3.2, zMax: 4.4 };
-const EYE = 2.35;            // Augenhöhe
+const EYE = 2.75;            // Augenhöhe
 
 /* ============================================================
    GRUNDGERÜST
@@ -99,7 +99,7 @@ function dimmable(mat, glow) {
    ============================================================ */
 const billboards = [];     // drehen sich immer zu dir
 // Durchsichtiger Rand unten im Bild (Anteil der Höhe) – damit Sachen auf dem Boden stehen
-const BOTTOM_PAD = { regal: 0.098, sessel: 0.022, yoshi: 0.087, table: 0.026, goose: 0.065 };
+const BOTTOM_PAD = { regal: 0.098, sessel: 0.022, yoshi: 0.087, table: 0.026, goose: 0.065, frosch: 0.118, kopfhoerer: 0.018 };
 function cutout(name, width, opts = {}) {
   const [iw, ih] = SIZES[name];
   const h = width * ih / iw;
@@ -560,16 +560,21 @@ function floorGroup(x, z, shadowW) {
 items.table = place(F.buildMushroomTable(M), -4.9, 0, -1.3);
 blobShadow(2.0, 1.6).position.set(-4.9, 0.012, -1.3);
 const TT = items.table.userData.top;
-const frogGroup = floorGroup(-5.25, -1.4, 0);
-frogGroup.position.y = TT - 0.06;
-items.frog = cutout('frosch', 0.62, { glow: true });
+// Höhe der Hut-Wölbung an einer Stelle (x/z relativ zur Tischmitte)
+const capY = (dx, dz) => 1.0 + 0.34 * Math.sqrt(Math.max(0, 1 - (dx * dx + dz * dz) / (0.95 * 0.95)));
+const TX = -4.9, TZ = -1.3;
+// Froschlampe hinten links, Kopfhörer hinten rechts, Handy vorne in der Mitte
+const frogGroup = floorGroup(TX - 0.38, TZ - 0.22, 0);
+frogGroup.position.y = capY(-0.38, -0.22) - 0.02;
+items.frog = cutout('frosch', 0.58, { glow: true, ground: true });
 frogGroup.add(items.frog);
-const phonesGroup = floorGroup(-4.5, -1.55, 0);
-phonesGroup.position.y = TT - 0.09;
-items.phones = cutout('kopfhoerer', 0.62);
+const phonesGroup = floorGroup(TX + 0.4, TZ - 0.25, 0);
+phonesGroup.position.y = capY(0.4, -0.25) - 0.02;
+items.phones = cutout('kopfhoerer', 0.55, { ground: true });
 phonesGroup.add(items.phones);
-items.phone.rotation.set(-0.08, 0.55, 0.04);
-place(items.phone, -4.72, TT - 0.045, -0.98);
+// Handy liegt flach vorne auf dem Hut und folgt der Neigung
+items.phone.rotation.set(0.13, 0.35, 0);
+place(items.phone, TX + 0.02, capY(0.02, 0.3) + 0.005, TZ + 0.3);
 
 // Goose' orangener Cord-Sessel
 items.sessel = place(F.buildLoungeChair(M), 5.4, 0, -2.7);
@@ -1174,7 +1179,7 @@ function petGoose() {
 /* ============================================================
    AUF DEN SESSEL SETZEN
    ============================================================ */
-const SEAT = { x: -0.6, z: 4.05, eye: 1.85 };
+const SEAT = { x: -0.6, z: 4.05, eye: 2.1 };
 function sitDown() {
   player.target = null;
   player.pending = null;
@@ -1202,6 +1207,7 @@ function standUp() {
 /* ---- Lichtschalter: zurück ins normale Zimmer ---- */
 // JoJo-Moment: Bild friert sepiafarben ein, „To Be Continued“ fährt rein, dann ab ins 2D-Zimmer
 function flipToClassic() {
+  try { localStorage.setItem('roomMode', '2d'); } catch (e) {}
   drawSwitch(false);
   releaseMouse();
   setTagged(null);
@@ -1911,7 +1917,7 @@ function updateWorld(dt, time) {
   // Handy vibriert kurz, wenn es einen neuen Post gibt
   if (postIsNew) {
     const ph = time % 5;
-    items.phone.rotation.y = 0.55 + (ph < 0.45 ? Math.sin(ph * 90) * 0.05 : 0);
+    items.phone.rotation.y = 0.35 + (ph < 0.45 ? Math.sin(ph * 90) * 0.05 : 0);
   }
 
   // Weihnachtslichter funkeln
@@ -2027,4 +2033,8 @@ window.__zimmer = {
 try { if (localStorage.getItem('darkMode') === 'true') setNight(true); } catch (e) {}
 if (isTouch) setTimeout(() => toast('Wisch zum Umschauen. Tipp auf den Boden zum Laufen, tipp Sachen an, um sie zu benutzen.', 7000), 900);
 updateLockHint();
+// Wer hier ist, will beim Zurückkommen wieder ins 3D-Zimmer
+try { localStorage.setItem('roomMode', '3d'); } catch (e) {}
+// Mit dem Zurück-Pfeil aus dem Zwischenspeicher geholt, nachdem der Schalter gedrückt war? Neu laden.
+window.addEventListener('pageshow', (e) => { if (e.persisted && frozen) location.reload(); });
 loop();
