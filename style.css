@@ -540,7 +540,7 @@ body.dark-mode .xmas-garland { z-index: 950; }
 .song-note:empty { display: none; }
 
 /* ---- LICHTSCHALTER (ins 3D-Zimmer) ---- */
-.lightswitch { width: 44px; top: 20px; left: -352px; z-index: 10; overflow: visible; }
+.lightswitch { width: 58px; top: 0px; left: -352px; z-index: 10; overflow: visible; filter: drop-shadow(0 0 6px rgba(255,255,220,0.55)); }
 .lightswitch .toggle { transition: transform 0.12s ease; }
 .lightswitch.flipped .toggle { transform: translateY(23px); }
 #fade {

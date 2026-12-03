@@ -90,11 +90,9 @@
       line-height: 1.2;
     }
     .hud-btn:active { transform: translate(2px, 2px); }
-    #classic { top: 14px; left: 14px; }
-    #laserBtn { top: 14px; right: 14px; }
-    #muteBtn { top: 58px; right: 14px; }
-    #laserBtn.on { color: var(--hot); border-color: var(--hot); }
-    #laserBtn .dot { display: inline-block; width: 8px; height: 8px; background: var(--hot); margin-right: 6px; vertical-align: 2px; }
+    #muteBtn { top: 14px; right: 14px; }
+    #dropBtn { top: 58px; right: 14px; color: var(--hot); }
+    #dropBtn .dot { display: inline-block; width: 8px; height: 8px; background: var(--hot); margin-right: 6px; vertical-align: 2px; }
 
     /* Fadenkreuz: vier Pixel */
     #crosshair {
@@ -210,67 +208,6 @@
       line-height: 1;
     }
 
-    /* ---- ZAUBERWÜRFEL ---- */
-    #cubeView {
-      position: fixed;
-      inset: 0;
-      z-index: 65;
-      display: none;
-      background: radial-gradient(circle at 50% 40%, #2b2640, #0c0a12 70%);
-    }
-    #cubeView.open { display: block; }
-    #cubeCanvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
-    .cube-top {
-      position: absolute;
-      top: 14px;
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      gap: 18px;
-      padding: 4px 14px 0;
-      font-size: 26px;
-      white-space: nowrap;
-    }
-    .cube-pad {
-      position: absolute;
-      left: 50%;
-      bottom: 16px;
-      transform: translateX(-50%);
-      display: grid;
-      grid-template-columns: repeat(6, auto);
-      gap: 8px 10px;
-      padding: 12px 14px 10px;
-      font-size: 20px;
-    }
-    .turn { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-    .turn .sw { width: 22px; height: 22px; border: 3px solid var(--paper); }
-    .turn button {
-      width: 44px;
-      font: 22px 'VT323', monospace;
-      background: var(--paper);
-      color: var(--ink);
-      border: 0;
-      padding: 2px 0 0;
-      cursor: pointer;
-    }
-    .turn button:active { background: var(--hot); }
-    .cube-side {
-      position: absolute;
-      right: 14px;
-      top: 50%;
-      transform: translateY(-50%);
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .cube-side button { position: static; }
-    .cube-hint { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); max-width: 200px; font-size: 20px; color: var(--dim); padding: 10px 12px 8px; }
-    @media (max-width: 700px) {
-      .cube-pad { grid-template-columns: repeat(3, auto); bottom: 10px; }
-      .cube-side { top: auto; bottom: 230px; right: 10px; }
-      .cube-hint { display: none; }
-    }
-
     /* ---- RÖHRENFERNSEHER ---- */
     #tv {
       position: fixed;
@@ -366,8 +303,7 @@
     </div>
   </div>
 
-  <a id="classic" class="hud-btn px" href="index.html">2D</a>
-  <button id="laserBtn" class="hud-btn px"><span class="dot"></span>LASER</button>
+  <button id="dropBtn" class="hud-btn px" hidden><span class="dot"></span>LASER WEGLEGEN</button>
   <button id="muteBtn" class="hud-btn px">TON: AN</button>
 
   <div id="crosshair" hidden></div>
@@ -377,7 +313,7 @@
   <div id="lockHint" class="px" hidden>
     <div class="title">KLICK INS ZIMMER</div>
     <div class="row"><span class="key">MAUS</span>umschauen<span class="key">WASD</span>laufen</div>
-    <div class="row"><span class="key">KLICK</span>benutzen<span class="key">L</span>Laser<span class="key">ESC</span>Maus frei</div>
+    <div class="row"><span class="key">KLICK</span>benutzen<span class="key">Q</span>Laser weg<span class="key">ESC</span>Maus frei</div>
   </div>
   <div id="fade"></div>
 
@@ -388,17 +324,6 @@
               sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox"
               referrerpolicy="strict-origin-when-cross-origin"></iframe>
     </div>
-  </div>
-
-  <div id="cubeView" role="dialog" aria-label="Zauberwürfel">
-    <canvas id="cubeCanvas"></canvas>
-    <div class="cube-top px"><span id="cubeTime">0:00</span><span id="cubeMoves">0 ZÜGE</span></div>
-    <div class="cube-hint px">Ziehen = Würfel drehen.<br>Knöpfe drehen die Seite mit der Farbe in der Mitte.</div>
-    <div class="cube-side">
-      <button class="hud-btn px" id="cubeScramble">MISCHEN</button>
-      <button class="hud-btn px" id="cubeClose">ZURÜCK</button>
-    </div>
-    <div class="cube-pad px" id="cubePad"></div>
   </div>
 
   <div id="tv" role="dialog" aria-label="Fernseher">

@@ -4,7 +4,6 @@
    deine Sachen sind Pappaufsteller, Goose lebt, der Fernseher läuft.
    ============================================================ */
 import * as THREE from 'three';
-import { openCube as openCubeView, cubeIsOpen } from './wuerfel.js';
 
 // ---- Song des Monats (läuft auf Kanal 2 im Fernseher) ----
 const SONG = { month: '', artist: '', title: '', link: '' };
@@ -491,13 +490,11 @@ setInterval(drawPhone, 30000);
 const phoneBody = dimmable(new THREE.MeshBasicMaterial({ color: 0x1b1a20 }));
 const phoneScreen = dimmable(new THREE.MeshBasicMaterial({ map: phoneTex }), true);
 items.phone = new THREE.Mesh(
-  new THREE.BoxGeometry(0.3, 0.6, 0.035).translate(0, 0.3, 0),
+  new THREE.BoxGeometry(0.21, 0.42, 0.03).translate(0, 0.21, 0),
   [phoneBody, phoneBody, phoneBody, phoneBody, phoneScreen, phoneBody]
 );
-items.phone.userData = { h: 0.6 };
-items.phone.position.set(0.72, items.spezi.position.y, REGAL_Z + 0.12);
-items.phone.rotation.x = -0.12;          // lehnt an der Rückwand
-scene.add(items.phone);
+items.phone.userData = { h: 0.42 };
+// steht später auf dem Pilztisch (siehe unten)
 
 // Pteranodon hängt an einem Faden von der Decke
 const pteraGroup = new THREE.Group();
@@ -518,7 +515,10 @@ function floorGroup(x, z, shadowW) {
   g.position.set(x, 0, z);
   scene.add(g);
   billboards.push(g);
-  if (shadowW) blobShadow(shadowW, shadowW * 0.45).position.set(x, 0.012, z);
+  if (shadowW) {
+    g.userData.shadow = blobShadow(shadowW, shadowW * 0.45);
+    g.userData.shadow.position.set(x, 0.012, z);
+  }
   return g;
 }
 
@@ -528,7 +528,10 @@ items.frog = cutout('frosch', 0.75, { glow: true });
 items.frog.position.set(-0.25, 1.22, 0.08);
 items.phones = cutout('kopfhoerer', 0.8);
 items.phones.position.set(0.35, 1.24, 0.1);
-tableGroup.add(items.table, items.frog, items.phones);
+// dein Handy lehnt zwischen Froschlampe und Kopfhörern
+items.phone.position.set(0.06, 1.2, 0.16);
+items.phone.rotation.set(-0.28, 0, 0.06);
+tableGroup.add(items.table, items.frog, items.phones, items.phone);
 
 const sesselGroup = floorGroup(5.4, -2.7, 1.8);
 items.sessel = cutout('sessel', 2.0, { ground: true });
@@ -661,8 +664,64 @@ const laserGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, colo
 laserGlow.scale.set(0.6, 0.6, 1);
 laserGlow.visible = false;
 scene.add(laserGlow);
-let laserOn = false;
+let laserOn = false;          // = du hältst den Laserpointer in der Hand
 let laserPoint = null;
+
+// Licht für die echten 3D-Sachen (Laser, Couch, Weihnachtsbaum …)
+scene.add(new THREE.HemisphereLight(0xfff4e0, 0x2a2030, 2.4));
+const sunLight = new THREE.DirectionalLight(0xffffff, 1.2);
+sunLight.position.set(3, 8, 6);
+scene.add(sunLight);
+
+// Ein kleiner Laserpointer-Stift
+function makePen(overlay) {
+  const g = new THREE.Group();
+  const mat = (color, glow) => {
+    const m = overlay ? new THREE.MeshBasicMaterial({ color }) : dimmable(new THREE.MeshLambertMaterial({ color }), glow);
+    if (overlay) { m.depthTest = false; m.depthWrite = false; }
+    return m;
+  };
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.36, 14), mat(0x2b2e36));
+  body.rotation.z = Math.PI / 2;
+  const clip = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.012, 0.02), mat(0xb9bcc4));
+  clip.position.set(-0.07, 0.034, 0);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.05, 14), mat(0xb9bcc4));
+  cap.rotation.z = Math.PI / 2;
+  cap.position.x = -0.2;
+  const button = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.016, 0.03), mat(0xd8231f));
+  button.position.set(0.05, 0.032, 0);
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), overlay ? mat(0xff3b2b) : dimmable(new THREE.MeshBasicMaterial({ color: 0xff3b2b }), true));
+  tip.position.x = 0.19;
+  g.add(body, clip, cap, button, tip);
+  g.userData.tip = tip;
+  if (overlay) g.traverse(o => { o.renderOrder = 999; });
+  return g;
+}
+
+// liegt im Regal neben dem Zauberwürfel
+const penOnShelf = makePen(false);
+penOnShelf.position.set(items.cube.position.x - 0.5, items.cube.position.y + 0.035, REGAL_Z + 0.22);
+penOnShelf.rotation.y = 0.35;
+penOnShelf.userData.h = 0.08;
+scene.add(penOnShelf);
+
+// in deiner Hand (hängt an der Kamera, unten rechts im Bild)
+scene.add(camera);
+const penHand = makePen(true);
+penHand.rotation.set(0.12, Math.PI / 2 + 0.22, -0.1);
+penHand.position.set(0.34, -0.3, -0.75);
+penHand.scale.setScalar(0.75);
+penHand.visible = false;
+camera.add(penHand);
+
+// der rote Strahl von der Spitze bis zum Punkt
+const beam = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+  new THREE.LineBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: 0.5, depthWrite: false })
+);
+beam.frustumCulled = false;
+beam.visible = false;
+scene.add(beam);
 
 /* ============================================================
    SOUNDS
@@ -796,6 +855,30 @@ function register(meshes, label, spot, act) {
 }
 const regalSpot = (mesh) => [mesh.position.x, REGAL_Z + 1.9];
 
+/* ---- Couch links neben der Tür (Platzhalter, bis Jans Wunsch-Couch da ist) ---- */
+const couch = new THREE.Group();
+const fabric = dimmable(new THREE.MeshLambertMaterial({ color: 0x3f6b5a, flatShading: true }));
+const fabricDark = dimmable(new THREE.MeshLambertMaterial({ color: 0x2f5446, flatShading: true }));
+const legMat = dimmable(new THREE.MeshLambertMaterial({ color: 0x3a2412 }));
+const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); couch.add(m); return m; };
+box(3.0, 0.42, 1.1, fabricDark, 0, 0.42, 0);                    // Unterbau
+box(3.0, 0.95, 0.3, fabricDark, 0, 1.05, -0.42);                // Rückenlehne
+box(0.3, 0.78, 1.1, fabric, -1.5, 0.72, 0);                     // Armlehnen
+box(0.3, 0.78, 1.1, fabric, 1.5, 0.72, 0);
+for (const x of [-0.92, 0, 0.92]) {
+  box(0.9, 0.22, 0.82, fabric, x, 0.74, 0.1);                   // Sitzkissen
+  box(0.88, 0.62, 0.2, fabric, x, 1.12, -0.2).rotation.x = -0.14; // Rückenkissen
+}
+for (const [x, z] of [[-1.4, -0.45], [1.4, -0.45], [-1.4, 0.45], [1.4, 0.45]]) {
+  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.035, 0.22, 8), legMat);
+  leg.position.set(x, 0.11, z);
+  couch.add(leg);
+}
+couch.position.set(-0.6, 0, ROOM.zFront - 0.75);
+couch.rotation.y = Math.PI;
+scene.add(couch);
+blobShadow(3.4, 1.3).position.set(-0.6, 0.012, ROOM.zFront - 0.75);
+
 register([items.music], 'Musikarchiv', regalSpot(items.music), () => go('MUSIC.html'));
 register([items.games], 'Games (kommt bald)', regalSpot(items.games), () => toast('Die Games-Seite ist noch in Arbeit. Bald.'));
 register([items.camera], 'Instagram', regalSpot(items.camera), () => goExternal('https://www.instagram.com/inthejangle/'));
@@ -805,13 +888,14 @@ register([items.gamecube], 'Gamecube (Fernseher)', regalSpot(items.gamecube), ()
 register([items.lamp], 'Licht an / aus', regalSpot(items.lamp), () => setNight(!night));
 register([items.poster], 'Meine Filme (Letterboxd)', [4.2, -2.4], () => goExternal('https://letterboxd.com/janerbes/'));
 register([items.frame], 'Drawbox – mal was', [-3.4, -2.4], () => go('drawbox.html'));
-register([items.phone], 'Handy: meine Posts', regalSpot(items.phone), () => go('me.html'));
-register([items.cube], 'Zauberwürfel', regalSpot(items.cube), () => { releaseMouse(); openCube(); });
+register([items.phone], 'Handy: meine Posts', [-4.0, 0.4], () => go('me.html'));
+const penEntry = register(penOnShelf.children, 'Laserpointer nehmen', regalSpot(penOnShelf), () => (laserOn ? putBackLaser() : pickUpLaser()));
 register([items.phones], 'Song des Monats', [-4.0, 0.4], () => openTV(2));
 register([items.yoshi], 'Yoshi', [2.9, -1.6], () => playSound('yoshi'));
-register([items.kirby], 'Kirby', [3.3, 3.2], () => playSound('kirby'));
+const kirbyEntry = register([items.kirby], 'Kirby', [3.3, 3.2], () => { playSound('kirby'); kirby.jump = 0.6; });
 const tvEntry = register([tvBox, screen, stand], 'Fernseher', [-5.0, 2.0], () => openTV(1));
-const sesselEntry = register([items.sessel], 'Hinsetzen', [4.6, -1.5], () => (player.sitting ? standUp() : sitDown()));
+register([items.sessel], 'Sessel', [4.6, -1.5], () => toast('Das ist Goose’ Sessel. Da sitzt du nicht.'));
+const couchEntry = register(couch.children.filter(c => c.geometry.type === 'BoxGeometry'), 'Auf die Couch setzen', [-0.6, 3.0], () => (player.sitting ? standUp() : sitDown()));
 const DOOR_LINES = [
   'Abgeschlossen.',
   '*klopf klopf* ... keiner da.',
@@ -838,8 +922,8 @@ const obstacles = [
   { x: -4.9, z: -1.3, r: 0.8 },
   { x: 5.4, z: -2.7, r: 1.0 },
   { x: 2.9, z: -3.15, r: 0.5 },
-  { x: 3.8, z: 1.6, r: 0.5 },
-  { x: -6.5, z: 0.6, r: 0.9 }
+  { x: -6.5, z: 0.6, r: 0.9 },
+  { x: -1.6, z: 4.25, r: 0.65 }, { x: -0.6, z: 4.25, r: 0.65 }, { x: 0.4, z: 4.25, r: 0.65 }   // Couch
 ];
 function collide(o, radius) {
   o.x = THREE.MathUtils.clamp(o.x, WALK.xMin, WALK.xMax);
@@ -1033,19 +1117,8 @@ document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click
 document.getElementById('guestbook').addEventListener('click', (e) => {
   if (e.target.id === 'guestbook') { e.target.classList.remove('open'); updateLockHint(); }
 });
-const overlayOpen = () => document.querySelector('.modal.open') || tv.open || cubeIsOpen();
+const overlayOpen = () => document.querySelector('.modal.open') || tv.open;
 
-// Zauberwürfel: aufnehmen, lösen, zurücklegen
-function openCube() {
-  for (const k in keys) keys[k] = false;
-  openCubeView((time, moves) => {
-    toast('Gelöst! Zeit: ' + time + ', ' + moves + ' Züge. Respekt.', 6000);
-    const fire = () => window.confetti({ particleCount: 160, spread: 120, origin: { y: 0.55 }, zIndex: 300 });
-    if (window.confetti) fire();
-    else { const s = document.createElement('script'); s.src = 'confetti.js'; s.onload = fire; document.head.appendChild(s); }
-  });
-}
-window.addEventListener('cubeclosed', () => updateLockHint());
 
 /* ============================================================
    GOOSE STREICHELN
@@ -1068,7 +1141,7 @@ function petGoose() {
 /* ============================================================
    AUF DEN SESSEL SETZEN
    ============================================================ */
-const SEAT = { x: 5.25, z: -2.35, eye: 1.75 };
+const SEAT = { x: -0.6, z: 4.05, eye: 1.85 };
 function sitDown() {
   player.target = null;
   player.pending = null;
@@ -1083,7 +1156,7 @@ function standUp() {
   if (!player.sitting) return;
   player.sitting = false;
   player.noCollide = true;
-  player.target = new THREE.Vector2(SEAT.x - 1.1, SEAT.z + 1.5);
+  player.target = new THREE.Vector2(SEAT.x, SEAT.z - 1.5);
   player.pending = null;
   player.lookAt = null;
   if (goose.state === 'lap' || goose.state === 'toLap') {
@@ -1120,7 +1193,7 @@ window.addEventListener('keydown', (e) => {
   keys[k] = true;
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   if ((k === 'e' || k === 'enter') && nearby) nearby.act();
-  if (k === 'l') laserBtn.click();
+  if (k === 'q' && laserOn) putBackLaser();
   if (k === 'm') muteBtn.click();
   konami(e.key);
 });
@@ -1177,13 +1250,12 @@ let drag = null;
 
 function useClick(p) {
   hideHelp();
-  if (laserOn) { if (p.floor) laserPoint = p.floor.clone(); return; }
   if (player.sitting) {
-    // Vom Sessel aus: Fernseher und Goose gehen direkt, alles andere = aufstehen
+    // Von der Couch aus: Fernseher und Goose gehen direkt, alles andere = aufstehen
     if (p.inter === tvEntry) { tvEntry.act(); return; }
     if (p.inter === gooseEntry) { petGoose(); return; }
     standUp();
-    if (!p.inter || p.inter === sesselEntry) return;
+    if (!p.inter || p.inter === couchEntry) return;
   }
   if (p.inter) {
     if (p.inter === gooseEntry) {
@@ -1264,14 +1336,25 @@ function walkTo(x, z, inter) {
 
 document.getElementById('prompt').addEventListener('click', () => { if (nearby) nearby.act(); });
 
-const laserBtn = document.getElementById('laserBtn');
-laserBtn.addEventListener('click', () => {
-  laserOn = !laserOn;
-  laserBtn.classList.toggle('on', laserOn);
-  laserBtn.innerHTML = '<span class="dot"></span>' + (laserOn ? 'LASER: AN' : 'LASER');
-  if (!laserOn) { laserPoint = null; canvas.style.cursor = 'grab'; }
-  else toast('Laser an. Zeig auf den Boden und schau, was Goose macht.');
-});
+// Laserpointer nehmen / zurücklegen
+const dropBtn = document.getElementById('dropBtn');
+function pickUpLaser() {
+  laserOn = true;
+  penOnShelf.visible = false;
+  penHand.visible = true;
+  penEntry.label = 'Laserpointer zurücklegen';
+  dropBtn.hidden = false;
+  toast('Laserpointer genommen. Schau auf den Boden, und guck, was Goose macht.');
+}
+function putBackLaser() {
+  laserOn = false;
+  laserPoint = null;
+  penOnShelf.visible = true;
+  penHand.visible = false;
+  penEntry.label = 'Laserpointer nehmen';
+  dropBtn.hidden = true;
+}
+dropBtn.addEventListener('click', putBackLaser);
 
 // Konami-Code: Konfetti
 const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
@@ -1447,6 +1530,7 @@ function renderMoon(el) {
    ============================================================ */
 const clock = new THREE.Clock();
 let nearby = null;
+let nearbyLabel = null;
 const promptEl = document.getElementById('prompt');
 const isTouch = window.matchMedia('(hover: none)').matches;
 let frame = 0;
@@ -1537,6 +1621,45 @@ function arrive() {
   }
 }
 
+// ---- Kirby hüpft durchs Zimmer ----
+const kirby = { x: 3.8, z: 1.6, state: 'idle', timer: 2, target: null, t: 0, jump: 0 };
+function updateKirby(dt) {
+  kirby.t += dt;
+  let moving = false;
+  if (kirby.state === 'idle') {
+    kirby.timer -= dt;
+    if (kirby.timer < 0) {
+      kirby.state = 'walk';
+      kirby.target = new THREE.Vector2(
+        THREE.MathUtils.randFloat(WALK.xMin + 1, WALK.xMax - 1),
+        THREE.MathUtils.randFloat(WALK.zMin + 0.5, WALK.zMax - 0.8)
+      );
+    }
+  } else {
+    const tx = kirby.target.x - kirby.x, tz = kirby.target.y - kirby.z;
+    const d = Math.hypot(tx, tz);
+    if (d < 0.12) { kirby.state = 'idle'; kirby.timer = 2 + Math.random() * 5; }
+    else {
+      const bx = kirby.x, bz = kirby.z;
+      const s = Math.min(1.1 * dt, d);
+      kirby.x += tx / d * s;
+      kirby.z += tz / d * s;
+      collide(kirby, 0.45);
+      if (Math.hypot(kirby.x - bx, kirby.z - bz) < s * 0.2) { kirby.state = 'idle'; kirby.timer = 1; }
+      moving = true;
+    }
+  }
+  // kleine Hüpfer beim Laufen, großer Sprung nach Anklicken
+  let y = moving ? Math.abs(Math.sin(kirby.t * 7)) * 0.16 : 0;
+  if (kirby.jump > 0) { kirby.jump -= dt; y = Math.sin((1 - kirby.jump / 0.6) * Math.PI) * 0.9; }
+  kirbyGroup.position.set(kirby.x, y, kirby.z);
+  const squash = moving && y < 0.03 ? 0.9 : 1;
+  items.kirby.scale.set(2 - squash, squash, 1);
+  kirbyGroup.userData.shadow.position.set(kirby.x, 0.012, kirby.z);
+  kirbyGroup.userData.shadow.scale.setScalar(1 - y * 0.35);
+  kirbyEntry.spot.set(kirby.x, kirby.z + 1.4);
+}
+
 function updateGoose(dt) {
   goose.t += dt;
   const chasing = laserOn && laserPoint;
@@ -1549,14 +1672,14 @@ function updateGoose(dt) {
   const seatX = sp.x + Math.sin(toCam) * 0.25, seatZ = sp.z + Math.cos(toCam) * 0.25;
 
   // Platz auf deinem Schoß, wenn du im Sessel sitzt
-  const lapX = player.x - Math.sin(player.yaw) * 0.95 + Math.cos(player.yaw) * 0.4;
-  const lapZ = player.z - Math.cos(player.yaw) * 0.95 - Math.sin(player.yaw) * 0.4;
+  const lapX = player.x - Math.sin(player.yaw) * 0.9 + Math.cos(player.yaw) * 0.62;
+  const lapZ = player.z - Math.cos(player.yaw) * 0.9 - Math.sin(player.yaw) * 0.62;
 
   let speed = 0;
   switch (goose.state) {
     case 'lap':
       goose.x = lapX; goose.z = lapZ;
-      goose.y += (0.9 - goose.y) * Math.min(1, dt * 8);
+      goose.y += (0.72 - goose.y) * Math.min(1, dt * 8);
       if (Math.random() < dt * 0.15) floatUp('♥', '#ff4f8a', goose.x, goose.y + 0.8, goose.z);
       break;
     case 'toLap': {
@@ -1644,10 +1767,11 @@ function updateNearby() {
     const p = centerPick();
     const aimed = p.inter && p.dist < 9 ? p.inter : null;
     crosshair.classList.toggle('aim', !!aimed);
-    if (aimed !== nearby) {
+    if (aimed !== nearby || (aimed && aimed.label !== nearbyLabel)) {
       nearby = aimed;
+      nearbyLabel = aimed && aimed.label;
       if (aimed) {
-        promptEl.innerHTML = '<span class="key">KLICK</span>' + (player.sitting && aimed === sesselEntry ? 'Aufstehen' : aimed.label);
+        promptEl.innerHTML = '<span class="key">KLICK</span>' + (player.sitting && aimed === couchEntry ? 'Aufstehen' : aimed.label);
         promptEl.hidden = false;
       } else promptEl.hidden = true;
     }
@@ -1666,8 +1790,9 @@ function updateNearby() {
     const score = d * (2 - cos);
     if (score < bestScore) { bestScore = score; best = i; }
   }
-  if (best !== nearby) {
+  if (best !== nearby || (best && best.label !== nearbyLabel)) {
     nearby = best;
+    nearbyLabel = best && best.label;
     if (best) {
       promptEl.innerHTML = (isTouch ? '<span class="key">TIPP</span>' : '<span class="key">E</span>') + best.label;
       promptEl.hidden = false;
@@ -1712,17 +1837,27 @@ function updateWorld(dt, time) {
   lampGlow.position.set(items.lamp.position.x, items.lamp.position.y + 0.25, items.lamp.position.z + 0.1);
   lampGlow.material.opacity = 0.7 + Math.sin(time * 2) * 0.2;
 
-  // Laser: mit Fadenkreuz zeigt er dorthin, wo du hinschaust
-  if (laserOn && locked && frame % 2 === 0) {
-    const p = centerPick();
-    if (p.floor) laserPoint = p.floor.clone();
+  // Laser in der Hand: der Punkt landet dort auf dem Boden, wo du hinschaust
+  if (laserOn && frame % 2 === 0) {
+    camera.updateMatrixWorld();
+    ndc.set(0, 0);
+    raycaster.setFromCamera(ndc, camera);
+    const hit = raycaster.intersectObjects([floor, rug], false)[0];
+    laserPoint = hit ? hit.point.clone() : null;
   }
   const showLaser = laserOn && laserPoint;
-  laserDot.visible = laserGlow.visible = !!showLaser;
+  laserDot.visible = laserGlow.visible = beam.visible = !!showLaser;
   if (showLaser) {
     laserDot.position.set(laserPoint.x, 0.02, laserPoint.z);
     laserGlow.position.set(laserPoint.x, 0.08, laserPoint.z);
+    penHand.userData.tip.getWorldPosition(tmpV);
+    const pos = beam.geometry.attributes.position;
+    pos.setXYZ(0, tmpV.x, tmpV.y, tmpV.z);
+    pos.setXYZ(1, laserPoint.x, 0.02, laserPoint.z);
+    pos.needsUpdate = true;
   }
+  // Stift wackelt beim Laufen leicht mit
+  if (laserOn) penHand.position.y = -0.3 + Math.sin(player.t * 9) * 0.008;
 
   // Sternschnuppe an der Decke (nur bei Licht aus)
   if (night) {
@@ -1758,9 +1893,10 @@ function loop() {
   const dt = Math.min(clock.getDelta(), 0.05);
   const time = clock.elapsedTime;
   frame++;
-  if (!tv.open && !cubeIsOpen()) {
+  if (!tv.open) {
     updatePlayer(dt);
     updateGoose(dt);
+    updateKirby(dt);
     updateWorld(dt, time);
     updateNearby();
     renderer.render(scene, camera);
@@ -1776,7 +1912,8 @@ window.__zimmer = {
   // spult das Spiel um n Schritte à 50 ms vor (zum Testen)
   step(n) {
     for (let i = 0; i < n; i++) {
-      updatePlayer(0.05); updateGoose(0.05); updateWorld(0.05, clock.elapsedTime + i * 0.05); updateNearby();
+      frame++;
+      updatePlayer(0.05); updateGoose(0.05); updateKirby(0.05); updateWorld(0.05, clock.elapsedTime + i * 0.05); updateNearby();
     }
     renderer.render(scene, camera);
   }
