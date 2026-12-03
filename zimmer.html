@@ -8,9 +8,12 @@
   <link rel="icon" href="favicon.ico">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=VT323&display=swap" rel="stylesheet">
   <script type="importmap">
-    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+    { "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    } }
   </script>
   <style>
     /* ============================================================
@@ -114,19 +117,61 @@
         0 -6px 0 2px var(--ink), 0 6px 0 2px var(--ink), -6px 0 0 2px var(--ink), 6px 0 0 2px var(--ink); }
     [hidden] { display: none !important; }
 
-    /* Was du gerade anschaust */
-    #prompt {
+    /* Anhänger: Papierschild an einem Faden, wie am Flohmarkt */
+    #tag {
       position: fixed;
       z-index: 21;
-      left: 50%;
-      top: calc(50% + 34px);
-      transform: translateX(-50%);
-      font: 24px 'VT323', monospace;
-      padding: 2px 12px 0;
-      white-space: nowrap;
+      left: 0;
+      top: 0;
+      min-width: 120px;
+      max-width: 240px;
+      padding: 10px 16px 9px 34px;
+      background:
+        repeating-linear-gradient(0deg, rgba(120, 90, 40, 0.05) 0 1px, transparent 1px 4px),
+        linear-gradient(170deg, #f1e2bb, #e2cd98);
+      color: #2b2417;
+      font: 18px/1.15 'Special Elite', 'Courier New', monospace;
+      clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
+      filter: drop-shadow(2px 3px 0 rgba(0, 0, 0, 0.35));
+      transform-origin: 16px 16px;
       cursor: pointer;
+      pointer-events: auto;
     }
-    @media (hover: none) { #prompt { top: auto; bottom: 150px; font-size: 26px; padding: 8px 16px 6px; } }
+    #tag .hole {
+      position: absolute;
+      left: 10px;
+      top: 10px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #3a2f1e;
+      box-shadow: 0 0 0 3px #c9b27a;
+    }
+    #tag .txt { display: block; }
+    #tag .hint {
+      display: block;
+      margin-top: 3px;
+      font-size: 12px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #8a6f3c;
+    }
+    #tag.swing { animation: tagSwing 1.6s cubic-bezier(.3, 1.6, .5, 1); }
+    @keyframes tagSwing {
+      0% { transform: rotate(-14deg); }
+      35% { transform: rotate(7deg); }
+      70% { transform: rotate(-3deg); }
+      100% { transform: rotate(0deg); }
+    }
+    #tagString {
+      position: fixed;
+      z-index: 20;
+      height: 2px;
+      background: #f1e2bb;
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+      transform-origin: 0 50%;
+      pointer-events: none;
+    }
 
     /* Dialogbox unten (Sprüche, Hinweise) */
     #dialog {
@@ -176,6 +221,26 @@
       transition: opacity 0.6s steps(6);
     }
     #fade.on { opacity: 1; }
+
+    /* JoJo: To Be Continued */
+    body.tbc #scene { filter: sepia(0.85) contrast(1.15) brightness(0.9); transition: filter 0.25s; }
+    #tbc {
+      position: fixed;
+      z-index: 150;
+      left: 28px;
+      bottom: 34px;
+      transform: translateX(-120%);
+      padding: 10px 34px 10px 56px;
+      background: #c3b26a;
+      color: #2a2410;
+      font: italic 700 30px/1 Georgia, 'Times New Roman', serif;
+      letter-spacing: 1px;
+      clip-path: polygon(40px 0, 100% 0, 100% 100%, 40px 100%, 0 50%);
+      box-shadow: inset 0 0 0 3px #2a2410;
+      filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, 0.5));
+      pointer-events: none;
+    }
+    body.tbc #tbc { transform: translateX(0); transition: transform 0.45s cubic-bezier(.2, .9, .3, 1.15) 0.15s; }
 
     /* ---- GÄSTEBUCH ---- */
     .modal {
@@ -307,7 +372,8 @@
   <button id="muteBtn" class="hud-btn px">TON: AN</button>
 
   <div id="crosshair" hidden></div>
-  <button id="prompt" class="px" hidden></button>
+  <div id="tagString" hidden></div>
+  <div id="tag" hidden><span class="hole"></span><span class="txt"></span><span class="hint"></span></div>
   <div id="dialog" class="px" hidden><span id="dialogText"></span><span class="more">▼</span></div>
 
   <div id="lockHint" class="px" hidden>
@@ -316,6 +382,7 @@
     <div class="row"><span class="key">KLICK</span>benutzen<span class="key">Q</span>Laser weg<span class="key">ESC</span>Maus frei</div>
   </div>
   <div id="fade"></div>
+  <div id="tbc"><span>To Be Continued</span></div>
 
   <div id="guestbook" class="modal" role="dialog" aria-label="Gästebuch">
     <div class="book">
