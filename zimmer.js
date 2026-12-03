@@ -803,53 +803,164 @@ function playSound(name) {
 let audioCtx = null;
 function ac() {
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
   return audioCtx;
 }
+// Browser erlauben Töne erst nach einer Berührung – beim ersten Klick/Tastendruck freischalten
+const unlockAudio = () => { ac(); };
+window.addEventListener('pointerdown', unlockAudio, true);
+window.addEventListener('keydown', unlockAudio, true);
+const audioReady = () => audioCtx && audioCtx.state === 'running' && !muted;
+
 function noiseBuffer(sec) {
   const ctx = ac();
-  const buf = ctx.createBuffer(1, ctx.sampleRate * sec, ctx.sampleRate);
+  const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * sec), ctx.sampleRate);
   const d = buf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   return buf;
 }
-// Schnurren: tiefes Rauschen, das 24-mal pro Sekunde pulsiert
-function purr() {
+
+// Schnurren: rauer, pulsierender Brumm-Ton (ca. 25 Schläge pro Sekunde),
+// in zwei „Atemzügen“ – einatmen, kurz Pause, ausatmen
+function purr(dur = 2.4) {
   if (muted) return;
   const ctx = ac();
+  const t0 = ctx.currentTime + 0.02;
+
+  // Grundton: tiefes Knurren aus Rauschen
   const src = ctx.createBufferSource();
-  src.buffer = noiseBuffer(1.6);
-  const lp = ctx.createBiquadFilter();
-  lp.type = 'lowpass'; lp.frequency.value = 260;
-  const gain = ctx.createGain();
-  gain.gain.value = 0;
+  src.buffer = noiseBuffer(dur);
+  const band = ctx.createBiquadFilter();
+  band.type = 'bandpass';
+  band.frequency.value = 180;
+  band.Q.value = 0.7;
+  // dazu ein leiser Brummton, damit es auf Handy-Lautsprechern hörbar ist
+  const hum = ctx.createOscillator();
+  hum.type = 'sawtooth';
+  hum.frequency.value = 52;
+  const humFilter = ctx.createBiquadFilter();
+  humFilter.type = 'lowpass';
+  humFilter.frequency.value = 420;
+  const humGain = ctx.createGain();
+  humGain.gain.value = 0.22;
+
+  // das typische Flattern: Lautstärke pulsiert ~25-mal pro Sekunde (immer positiv)
+  const pulse = ctx.createGain();
+  pulse.gain.value = 0.5;
   const lfo = ctx.createOscillator();
-  lfo.frequency.value = 24;
-  const lfoGain = ctx.createGain();
-  lfoGain.gain.value = 0.18;
-  lfo.connect(lfoGain).connect(gain.gain);
+  lfo.type = 'triangle';
+  lfo.frequency.value = 25;
+  const lfoDepth = ctx.createGain();
+  lfoDepth.gain.value = 0.48;
+  lfo.connect(lfoDepth).connect(pulse.gain);
+
+  // zwei Atemzüge
   const env = ctx.createGain();
-  env.gain.setValueAtTime(0, ctx.currentTime);
-  env.gain.linearRampToValueAtTime(1, ctx.currentTime + 0.2);
-  env.gain.linearRampToValueAtTime(0, ctx.currentTime + 1.6);
-  src.connect(lp).connect(gain).connect(env).connect(ctx.destination);
-  src.start(); lfo.start();
-  src.stop(ctx.currentTime + 1.6); lfo.stop(ctx.currentTime + 1.6);
+  const half = dur / 2;
+  env.gain.setValueAtTime(0, t0);
+  env.gain.linearRampToValueAtTime(0.9, t0 + 0.18);
+  env.gain.linearRampToValueAtTime(0.75, t0 + half - 0.12);
+  env.gain.linearRampToValueAtTime(0.15, t0 + half);
+  env.gain.linearRampToValueAtTime(0.7, t0 + half + 0.15);
+  env.gain.linearRampToValueAtTime(0, t0 + dur);
+
+  src.connect(band).connect(pulse);
+  hum.connect(humFilter).connect(humGain).connect(pulse);
+  pulse.connect(env).connect(ctx.destination);
+  [src, hum, lfo].forEach(n => { n.start(t0); n.stop(t0 + dur + 0.05); });
 }
-// Fernseh-Rauschen
-// leises Tipp-Geräusch für die Dialogbox
+
+// Tipp-Geräusch für die Dialogbox (wie Text in alten Spielen)
 function blip() {
-  if (muted || !audioCtx) return;
+  if (!audioReady()) return;
   const ctx = audioCtx;
+  const t = ctx.currentTime;
   const o = ctx.createOscillator();
   const g = ctx.createGain();
   o.type = 'square';
-  o.frequency.value = 520 + Math.random() * 60;
-  g.gain.setValueAtTime(0.025, ctx.currentTime);
-  g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.04);
-  o.connect(g).connect(ctx.destination);
-  o.start();
-  o.stop(ctx.currentTime + 0.05);
+  o.frequency.setValueAtTime(640 + Math.random() * 90, t);
+  o.frequency.exponentialRampToValueAtTime(420, t + 0.045);
+  g.gain.setValueAtTime(0.06, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 2600;
+  o.connect(lp).connect(g).connect(ctx.destination);
+  o.start(t);
+  o.stop(t + 0.06);
 }
+
+// „To Be Continued“: eigener Sound – Bandstopp (alles leiert runter), dann ein dramatischer Akkord
+function tbcSting() {
+  if (muted) return;
+  const ctx = ac();
+  const t0 = ctx.currentTime + 0.02;
+  const out = ctx.createGain();
+  out.gain.value = 0.8;
+  out.connect(ctx.destination);
+
+  // 1) Bandstopp: ein Akkord, dessen Tonhöhe in 0,5 s absackt
+  [196, 247, 294].forEach(f => {
+    const o = ctx.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f, t0);
+    o.frequency.exponentialRampToValueAtTime(f * 0.18, t0 + 0.5);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.12, t0);
+    g.gain.linearRampToValueAtTime(0, t0 + 0.5);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(3000, t0);
+    lp.frequency.exponentialRampToValueAtTime(200, t0 + 0.5);
+    o.connect(lp).connect(g).connect(out);
+    o.start(t0);
+    o.stop(t0 + 0.55);
+  });
+
+  // 2) kurzer Kratzer
+  const scratch = ctx.createBufferSource();
+  scratch.buffer = noiseBuffer(0.25);
+  const hp = ctx.createBiquadFilter();
+  hp.type = 'bandpass';
+  hp.frequency.setValueAtTime(2500, t0 + 0.48);
+  hp.frequency.exponentialRampToValueAtTime(600, t0 + 0.7);
+  const sg = ctx.createGain();
+  sg.gain.setValueAtTime(0.0001, t0 + 0.48);
+  sg.gain.linearRampToValueAtTime(0.35, t0 + 0.52);
+  sg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.72);
+  scratch.connect(hp).connect(sg).connect(out);
+  scratch.start(t0 + 0.48);
+
+  // 3) tiefer, verzerrter Gitarren-Akkord (eigene Akkordfolge, zweimal angeschlagen)
+  const shaper = ctx.createWaveShaper();
+  const curve = new Float32Array(1024);
+  for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; curve[i] = Math.tanh(x * 3.5); }
+  shaper.curve = curve;
+  const amp = ctx.createGain();
+  amp.gain.value = 0.35;
+  const cab = ctx.createBiquadFilter();
+  cab.type = 'lowpass';
+  cab.frequency.value = 1800;
+  shaper.connect(cab).connect(amp).connect(out);
+  const hit = (time, notes, len) => {
+    notes.forEach((f, k) => {
+      const o = ctx.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.value = f;
+      o.detune.value = (k - 1) * 6;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, time);
+      g.gain.exponentialRampToValueAtTime(0.5, time + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, time + len);
+      o.connect(g).connect(shaper);
+      o.start(time);
+      o.stop(time + len + 0.05);
+    });
+  };
+  hit(t0 + 0.78, [82.4, 123.5, 164.8], 0.32);     // E-Powerchord, kurz
+  hit(t0 + 1.12, [73.4, 110.0, 146.8], 1.15);     // D-Powerchord, lang ausklingen
+}
+
 // zweimal dumpf an die Tür klopfen
 function knock() {
   if (muted) return;
@@ -1213,6 +1324,7 @@ function flipToClassic() {
   setTagged(null);
   renderer.render(scene, camera);
   frozen = true;
+  tbcSting();
   document.getElementById('lockHint').hidden = true;
   document.body.classList.add('tbc');
   setTimeout(() => document.getElementById('fade').classList.add('on'), 1700);
@@ -2019,6 +2131,8 @@ window.__zimmer = {
   player, goose, tv, interactables, walkTo, openTV, setNight,
   laser: () => ({ laserOn, laserPoint }),
   nearby: () => nearby && nearby.label,
+  // zum Testen: Sounds in einen anderen AudioContext umleiten
+  sounds: { purr, blip, tbcSting, useCtx: (c) => { audioCtx = c; } },
   // spult das Spiel um n Schritte à 50 ms vor (zum Testen)
   step(n) {
     for (let i = 0; i < n; i++) {
